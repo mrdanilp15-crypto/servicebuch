@@ -64,13 +64,16 @@ async function createService(req, res, next) {
     // Jeder Service-Eintrag ist zugleich ein Kilometerstand-Messpunkt (mit dem
     // Eintrag verknüpft). Ob er den aktuellen Stand ändert, entscheidet das
     // Datum: nur der zuletzt datierte Eintrag zählt als aktueller Stand.
-    await addMileageEntry({
-      vehicleId,
-      mileage: data.mileage,
-      date: data.date,
-      source: 'SERVICE_ENTRY',
-      serviceEntryId: service.id,
-    });
+    // Kilometerstand 0 = unbekannt (z.B. importierte Ausgaben): kein Messpunkt.
+    if (data.mileage > 0) {
+      await addMileageEntry({
+        vehicleId,
+        mileage: data.mileage,
+        date: data.date,
+        source: 'SERVICE_ENTRY',
+        serviceEntryId: service.id,
+      });
+    }
 
     if (data.recurring && (data.recurringIntervalMonths || data.recurringIntervalKm)) {
       const dueDate = data.recurringIntervalMonths ? addMonths(data.date, data.recurringIntervalMonths) : null;
@@ -122,7 +125,10 @@ async function updateService(req, res, next) {
     // bekommen dabei nachträglich einen.
     if (data.mileage != null || data.date != null) {
       const linked = await prisma.mileageEntry.findFirst({ where: { serviceEntryId: service.id } });
-      if (linked) {
+      if (service.mileage === 0) {
+        // Kilometerstand auf "unbekannt" gesetzt: verknüpften Messpunkt entfernen.
+        if (linked) await prisma.mileageEntry.delete({ where: { id: linked.id } });
+      } else if (linked) {
         await prisma.mileageEntry.update({
           where: { id: linked.id },
           data: { mileage: service.mileage, date: service.date },

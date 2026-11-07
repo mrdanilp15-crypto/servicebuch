@@ -358,7 +358,7 @@ function costsByYear(entries) {
 // Prüft, ob die erfassten Kilometerstände mit der Zeit nicht sinken.
 function mileagePlausibility(services, mileageEntries) {
   const points = [
-    ...services.map((s) => ({ date: new Date(s.date), km: s.mileage })),
+    ...services.filter((s) => s.mileage > 0).map((s) => ({ date: new Date(s.date), km: s.mileage })),
     // Der beim Anlegen erfasste Startwert ist oft nur geschätzt - er soll keinen
     // "Kilometerstand sinkt"-Hinweis auslösen, wenn später der genaue Stand eingetragen wird.
     ...mileageEntries.filter((m) => m.source !== 'INITIAL').map((m) => ({ date: new Date(m.date), km: m.mileage })),
@@ -520,7 +520,7 @@ async function drawEntry(doc, entry, { withImages, layout = 'row', repeatHeader 
 
   // Spalte 1: Datum + Kilometerstand
   doc.font(FONT_BOLD).fontSize(10.5).fillColor(C.ink).text(fmtDate(entry.date), left, y0, { width: dateW, lineBreak: false });
-  doc.font(FONT).fontSize(9).fillColor(C.muted).text(`${fmtInt(entry.mileage)} km`, left, y0 + 14, { width: dateW, lineBreak: false });
+  doc.font(FONT).fontSize(9).fillColor(C.muted).text(entry.mileage > 0 ? `${fmtInt(entry.mileage)} km` : 'km unbekannt', left, y0 + 14, { width: dateW, lineBreak: false });
 
   // Spalte 2: Beschreibung
   let y = y0;
@@ -677,7 +677,7 @@ async function renderServiceEntryPdf(vehicle, entry, { withImages = true } = {})
   drawFacts(doc, [
     { label: 'Baujahr', value: vehicle.year || '-' },
     { label: 'Fahrzeug-Ident.-Nr. (FIN)', value: vehicle.vin || '-' },
-    { label: 'Kilometerstand bei Service', value: `${fmtInt(entry.mileage)} km` },
+    { label: 'Kilometerstand bei Service', value: entry.mileage > 0 ? `${fmtInt(entry.mileage)} km` : 'unbekannt' },
   ]);
 
   sectionTitle(doc, 'Service-Eintrag', { minFollowing: 120 });

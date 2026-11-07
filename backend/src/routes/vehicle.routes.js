@@ -6,6 +6,7 @@ const mileageRoutes = require('./mileage.routes');
 const serviceRoutes = require('./service.routes');
 const uploadRoutes = require('./upload.routes');
 const pdfRoutes = require('./pdf.routes');
+const importRoutes = require('./import.routes');
 
 router.use(requireAuth);
 
@@ -27,5 +28,6 @@ router.use('/:vehicleId/mileage', access, mileageRoutes);
 router.use('/:vehicleId/services', access, serviceRoutes);
 router.use('/:vehicleId/uploads', requireVehicleAccess('EDITOR'), uploadRoutes);
 router.use('/:vehicleId/pdf', requireVehicleAccess('VIEWER'), pdfRoutes);
+router.use('/:vehicleId/import', requireVehicleAccess('EDITOR'), importRoutes);
 
 module.exports = router;

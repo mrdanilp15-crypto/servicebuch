@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AttachmentList, ImageThumb, openAttachmentFile } from '../AttachmentViewer';
 import Icon from '../Icon';
 import { useAuth } from '../AuthProvider';
+import ImportPanel from './ImportPanel';
 import { apiFetch, downloadFile } from '../../lib/api';
 import { fmtDate, fmtKm, fmtMoney } from '../../lib/format';
 
@@ -41,6 +42,8 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
   const [notifyFor, setNotifyFor] = useState(null);
   const [notifyMsg, setNotifyMsg] = useState('');
   const [notifyStatus, setNotifyStatus] = useState({ id: null, text: '', ok: true });
+  const [showImport, setShowImport] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
   const [pdfBusy, setPdfBusy] = useState('');
   const [pdfImages, setPdfImages] = useState(true);
 
@@ -214,11 +217,38 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
           <Icon name="document" className="h-5 w-5" />
           {pdfBusy === 'all' ? 'Wird erstellt…' : (<><span className="sm:hidden">PDF</span><span className="hidden sm:inline">Servicebuch als PDF</span></>)}
         </button>
+        {canEdit && (
+          <button
+            onClick={() => {
+              setShowImport((v) => !v);
+              setImportMsg('');
+            }}
+            className="btn-secondary whitespace-nowrap"
+          >
+            Import
+          </button>
+        )}
         <label className="flex items-center gap-1.5 text-xs text-gray-500">
           <input type="checkbox" checked={pdfImages} onChange={(e) => setPdfImages(e.target.checked)} />
           mit Fotos
         </label>
       </div>
+      {importMsg && (
+        <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-800">
+          {importMsg}
+        </p>
+      )}
+      {showImport && (
+        <ImportPanel
+          vehicle={vehicle}
+          onClose={() => setShowImport(false)}
+          onDone={(n) => {
+            setShowImport(false);
+            setImportMsg(`${n} Einträge importiert.`);
+            load();
+          }}
+        />
+      )}
       {!showForm && error && (
         <p role="alert" className="text-sm text-red-600">
           {error}
@@ -444,7 +474,7 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
                   )}
                 </p>
                 <p className="text-xs text-gray-500">
-                  {fmtDate(s.date)} · {fmtKm(s.mileage)}
+                  {fmtDate(s.date)} · {s.mileage > 0 ? fmtKm(s.mileage) : 'km unbekannt'}
                   {s.workshop ? ` · ${s.workshop}` : ''}
                 </p>
               </div>

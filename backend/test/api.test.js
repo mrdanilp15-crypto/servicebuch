@@ -256,6 +256,58 @@ test('Admin ohne Zuordnung kann Service anlegen und Benachrichtigungen senden', 
   assert.equal(again.data.sent, 1);
 });
 
+test('Import aus CSV: Vorschau erkennt Spalten, Übernahme legt Einträge ohne Kilometer-Änderung an', async () => {
+  const NL = String.fromCharCode(10);
+  const csv = [
+    'Was gekauft?;Wie viel Bezahlt?;Datum;;Raten',
+    'Radlager;48,25;22.08.2025;;200',
+    'Spalte1;;;;',
+    'Kaufpreis;2600;?;;',
+    'Alt;10;01.02.2025;;',
+    'Alt;10;01.02.2025;;',
+  ].join(NL) + NL;
+  const fd = new FormData();
+  fd.append('file', new Blob([csv], { type: 'text/csv' }), 'Ausgaben.csv');
+  const cur = async () => (await api(`/vehicles/${ctx.vid}`, { token: ctx.admin })).data.currentMileage;
+  const before = await cur();
+
+  let r = await api(`/vehicles/${ctx.vid}/import/preview`, { method: 'POST', token: ctx.admin, form: fd });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.columns, { type: 0, cost: 1, date: 2 });
+  const byType = (t) => r.data.rows.filter((x) => x.type === t);
+  assert.equal(byType('Radlager')[0].cost, 48.25);
+  assert.equal(byType('Radlager')[0].date, '2025-08-22');
+  assert.deepEqual(byType('Radlager')[0].issues, []);
+  assert.ok(byType('Spalte1')[0].issues.includes('Platzhalter-Zeile'));
+  assert.ok(byType('Kaufpreis')[0].issues.includes('Datum fehlt'));
+
+  // Übernahme (inkl. nachträglich ergänztem Datum)
+  const rows = [
+    { type: 'Radlager', date: '2025-08-22', cost: 48.25 },
+    { type: 'Kaufpreis', date: '2025-08-17', cost: 2600 },
+  ];
+  r = await api(`/vehicles/${ctx.vid}/import/commit`, { method: 'POST', token: ctx.admin, body: { rows } });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.imported, 2);
+  const list = (await api(`/vehicles/${ctx.vid}/services`, { token: ctx.admin })).data;
+  const imp = list.find((s) => s.type === 'Radlager');
+  assert.equal(imp.mileage, 0, 'unbekannter Kilometerstand wird als 0 gespeichert');
+  assert.equal(await cur(), before, 'Import verändert den aktuellen Kilometerstand nicht');
+
+  // Zweiter Import derselben Zeile wird als Duplikat erkannt
+  const fd2 = new FormData();
+  fd2.append('file', new Blob([csv], { type: 'text/csv' }), 'Ausgaben.csv');
+  r = await api(`/vehicles/${ctx.vid}/import/preview`, { method: 'POST', token: ctx.admin, form: fd2 });
+  assert.equal(r.data.rows.find((x) => x.type === 'Radlager').duplicate, true);
+
+  // Betrachter dürfen nicht importieren, falsche Dateitypen werden abgelehnt
+  const bad = new FormData();
+  bad.append('file', new Blob(['x'], { type: 'text/plain' }), 'virus.exe');
+  assert.equal((await api(`/vehicles/${ctx.vid}/import/preview`, { method: 'POST', token: ctx.admin, form: bad })).status, 400);
+  r = await api(`/vehicles/${ctx.vid}/import/commit`, { method: 'POST', token: ctx.admin, body: { rows: [] } });
+  assert.equal(r.status, 400);
+});
+
 test('Letzter Admin/Besitzer ist geschützt', async () => {
   const me = (await api('/auth/me', { token: ctx.admin })).data.user;
   assert.equal((await api(`/users/${me.id}/role`, { method: 'PUT', token: ctx.admin, body: { role: 'USER' } })).status, 400);
