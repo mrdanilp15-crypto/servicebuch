@@ -7,8 +7,19 @@ import LineChart from '../../components/LineChart';
 import PushManager from '../../components/PushManager';
 import AuthImage from '../../components/AuthImage';
 import Icon from '../../components/Icon';
+import CountUp from '../../components/CountUp';
 import { apiFetch } from '../../lib/api';
 import { fmtDate, fmtKm, fmtMoneyRound } from '../../lib/format';
+
+function Stat({ label, hint, children, dark = false, alert = false, delay = 0 }) {
+  return (
+    <div className={`card lg:p-5 ${dark ? 'card-dark' : ''}`} style={{ animationDelay: `${delay}ms` }}>
+      <p className="cap">{label}</p>
+      <p className={`text-3xl font-extrabold tracking-tight lg:text-4xl ${alert ? 'text-red-600' : ''}`}>{children}</p>
+      <p className={`text-xs ${dark ? 'text-white/60' : 'text-gray-500'}`}>{hint}</p>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
@@ -40,31 +51,23 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <Header title="Dashboard" />
+      <Header title="Werkstatt" />
       <div className="p-4 md:p-6 lg:p-8 space-y-4 lg:space-y-6">
         <PushManager />
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 lg:gap-4">
-          <div className="card text-center lg:py-6">
-            <p className="text-2xl lg:text-4xl font-bold">{data.totalVehicles}</p>
-            <p className="text-xs lg:text-sm text-gray-500 mt-1">Fahrzeuge</p>
-          </div>
-          <div className="card text-center lg:py-6">
-            <p className="text-2xl lg:text-4xl font-bold">{fmtMoneyRound(selectedCost.currentYearCost)}</p>
-            <p className="text-xs lg:text-sm text-gray-500 mt-1">
-              Kosten dieses Jahr{costFilter !== 'all' ? ' (gefiltert)' : ''}
-            </p>
-          </div>
-          <div className="card text-center lg:py-6">
-            <p className="text-2xl lg:text-4xl font-bold">{data.dueServices.length}</p>
-            <p className="text-xs lg:text-sm text-gray-500 mt-1">Bald fällig</p>
-          </div>
-          <div className="card text-center lg:py-6">
-            <p className={`text-2xl lg:text-4xl font-bold ${data.warnings.length > 0 ? 'text-red-600' : ''}`}>
-              {data.warnings.length}
-            </p>
-            <p className="text-xs lg:text-sm text-gray-500 mt-1">Überfällig</p>
-          </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4">
+          <Stat dark label="Kosten dieses Jahr" hint={costFilter !== 'all' ? 'gefiltert' : 'alle Fahrzeuge'}>
+            <CountUp value={Math.round(selectedCost.currentYearCost)} format={fmtMoneyRound} />
+          </Stat>
+          <Stat label="Fahrzeuge" hint="in deiner Werkstatt" delay={60}>
+            <CountUp value={data.totalVehicles} />
+          </Stat>
+          <Stat label="Bald fällig" hint="30 Tage / 1.000 km" delay={120}>
+            <CountUp value={data.dueServices.length} />
+          </Stat>
+          <Stat label="Überfällig" hint={data.warnings.length ? 'bitte prüfen' : 'alles im grünen Bereich'} delay={180} alert={data.warnings.length > 0}>
+            <CountUp value={data.warnings.length} />
+          </Stat>
         </div>
 
         {data.warnings.length > 0 && (

@@ -7,7 +7,7 @@
 //    die Kurve eine unsichtbare Linie am oberen Rand.
 //  - Liegen alle Punkte am selben Tag (z.B. Startwert + Korrektur), werden sie
 //    gleichmäßig nebeneinander verteilt statt exakt übereinander.
-export default function LineChart({ points, height = 150, formatY, color = '#2563eb', zeroBased = true }) {
+export default function LineChart({ points, height = 150, formatY, color = '#ff5a1f', zeroBased = true }) {
   if (!points || points.length === 0) {
     return <p className="text-sm text-gray-400 py-8 text-center">Keine Daten vorhanden.</p>;
   }
@@ -55,8 +55,22 @@ export default function LineChart({ points, height = 150, formatY, color = '#256
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label="Verlauf">
-      <line x1={padL} y1={height - padB} x2={width - padR} y2={height - padB} stroke="#e5e7eb" />
-      <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1={padL} y1={height - padB} x2={width - padR} y2={height - padB} stroke="#e4ded1" />
+      <path
+        d={`${path} L ${scaleX(maxX, points.length - 1)} ${height - padB} L ${scaleX(minX, 0)} ${height - padB} Z`}
+        fill={color}
+        opacity="0.12"
+      />
+      <path
+        d={path}
+        pathLength="1"
+        className="draw"
+        fill="none"
+        stroke={color}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       {points.map((p, i) => (
         <circle key={i} cx={scaleX(p.x, i)} cy={scaleY(p.y)} r="3" fill={color} />
       ))}

@@ -53,7 +53,26 @@ function ReminderStatus({ rule, currentMileage }) {
     }
   }
   if (!parts.length) return null;
-  return <p className={`text-xs font-medium ${overdue ? 'text-red-600' : 'text-green-700'}`}>{parts.join(' · ')}</p>;
+
+  // Wie viel des Intervalls ist schon verbraucht? Nur bei Intervall-Erinnerungen.
+  let used = null;
+  if (rule.dueMileage != null && rule.intervalKm) used = 1 - (rule.dueMileage - currentMileage) / rule.intervalKm;
+  if (rule.dueDate && rule.intervalMonths) {
+    const byDate = 1 - (new Date(rule.dueDate).getTime() - Date.now()) / (rule.intervalMonths * 30.44 * 86400000);
+    used = used == null ? byDate : Math.max(used, byDate);
+  }
+  const pct = used == null ? null : Math.round(Math.min(1, Math.max(0.03, used)) * 100);
+
+  return (
+    <>
+      <p className={`text-xs font-medium ${overdue ? 'text-red-600' : 'text-green-700'}`}>{parts.join(' · ')}</p>
+      {pct != null && (
+        <div className="my-1.5 h-2 w-full overflow-hidden rounded-full bg-gray-200" role="img" aria-label={`${pct} % des Intervalls verbraucht`}>
+          <div className={`fill-bar h-full rounded-full ${overdue ? 'bg-red-600' : 'bg-brand-500'}`} style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function RemindersTab({ vehicle, canEdit = true, onVehicleChange }) {
@@ -247,7 +266,7 @@ export default function RemindersTab({ vehicle, canEdit = true, onVehicleChange 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {rules.map((r) => (
           <div key={r.id} className={`card flex items-center justify-between ${!r.active ? 'opacity-50' : ''}`}>
-            <div>
+            <div className="min-w-0 flex-1 pr-3">
               <p className="font-medium">{r.label}</p>
               <p className="text-xs text-gray-500">
                 {TYPE_LABELS[r.type] || r.type}

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Header from '../../../components/Header';
+import AuthImage from '../../../components/AuthImage';
+import CountUp from '../../../components/CountUp';
 import OverviewTab from '../../../components/vehicle/OverviewTab';
 import ServicesTab from '../../../components/vehicle/ServicesTab';
 import MileageTab from '../../../components/vehicle/MileageTab';
@@ -10,6 +12,7 @@ import GalleryTab from '../../../components/vehicle/GalleryTab';
 import RemindersTab from '../../../components/vehicle/RemindersTab';
 import { useAuth } from '../../../components/AuthProvider';
 import { apiFetch } from '../../../lib/api';
+import { fmtKm } from '../../../lib/format';
 
 const TABS = [
   { key: 'overview', label: 'Übersicht' },
@@ -66,21 +69,47 @@ export default function VehicleDetailPage() {
 
   return (
     <div>
-      <Header title={`${vehicle.make} ${vehicle.model}`} back />
+      <Header title={`${vehicle.make} ${vehicle.model}`} back hideOnDesktop />
+
+      <section className="bg-ink px-4 pb-5 pt-2 text-white md:px-6 lg:mx-8 lg:mt-6 lg:rounded-3xl lg:px-8 lg:py-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          {vehicle.headerImage && tab !== 'overview' && (
+            <AuthImage attachmentId={vehicle.headerImage} className="h-20 w-32 rounded-xl object-cover md:h-24 md:w-40" />
+          )}
+          <div className="min-w-0 flex-1">
+            <span className="plate">{vehicle.licensePlate}</span>
+            <p className="mt-1 hidden truncate text-3xl font-extrabold tracking-tight lg:block">
+              {vehicle.make} {vehicle.model}
+            </p>
+            <p className="text-sm text-white/60">
+              {vehicle.year ? `Baujahr ${vehicle.year}` : `${vehicle.make} ${vehicle.model}`}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="cap">Kilometerstand</p>
+            <p className="whitespace-nowrap text-3xl font-extrabold tracking-tight md:text-4xl">
+              <CountUp value={vehicle.currentMileage} format={fmtKm} />
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div
         role="tablist"
         aria-label="Fahrzeugbereiche"
-        className="no-scrollbar flex gap-1 lg:gap-2 overflow-x-auto px-4 md:px-6 lg:px-8 pt-3 pb-1 sticky short:static top-[57px] lg:top-[89px] bg-gray-100 z-20"
+        className="no-scrollbar sticky top-[57px] z-20 flex gap-1 overflow-x-auto border-b border-gray-200 bg-paper px-4 pt-2 short:static md:px-6 lg:top-16 lg:gap-3 lg:px-8"
       >
         {TABS.map((t) => (
           <button
             key={t.key}
             role="tab"
             aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`shrink-0 rounded-full px-3 lg:px-4 py-1.5 lg:py-2 text-sm lg:text-base font-medium ${
-              tab === t.key ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 border border-gray-200'
+            onClick={(e) => {
+              setTab(t.key);
+              e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+            }}
+            className={`shrink-0 border-b-[3px] px-3 py-2.5 text-sm font-bold transition lg:text-base ${
+              tab === t.key ? 'border-brand-500 text-ink' : 'border-transparent text-gray-400 hover:text-ink'
             }`}
           >
             {t.label}
@@ -88,9 +117,9 @@ export default function VehicleDetailPage() {
         ))}
       </div>
 
-      <div className="p-4 md:p-6 lg:p-8">
+      <div key={tab} className="p-4 md:p-6 lg:p-8">
         {!canEdit && (
-          <p className="mb-4 rounded-xl bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
+          <p className="mb-4 rounded-xl bg-brand-50 px-4 py-2.5 text-sm text-brand-700">
             Du hast hier nur Leserechte (Betrachter): Einträge ansehen und PDF exportieren ist möglich, ändern nicht.
           </p>
         )}

@@ -459,9 +459,17 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
         </form>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {services.map((s) => (
-          <div key={s.id} className="card">
+      <ol className="relative space-y-3 pl-7 lg:max-w-4xl">
+        {services.length > 0 && <span aria-hidden="true" className="absolute bottom-3 left-[7px] top-3 w-[3px] rounded bg-gray-200" />}
+        {services.map((s, i) => (
+          <li key={s.id} className="relative">
+            <span
+              aria-hidden="true"
+              className={`absolute -left-7 top-5 h-[17px] w-[17px] rounded-full border-4 border-paper ${
+                i === 0 || s.important ? 'bg-brand-500' : 'bg-ink'
+              }`}
+            />
+          <div className="card" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
             <div className="flex justify-between items-start">
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -534,9 +542,10 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
               </p>
             )}
           </div>
+          </li>
         ))}
-        {services.length === 0 && <p className="text-sm text-gray-400 text-center py-6">Noch keine Einträge.</p>}
-      </div>
+        {services.length === 0 && <li className="text-sm text-gray-400 text-center py-6">Noch keine Einträge.</li>}
+      </ol>
     </div>
   );
 }

@@ -8,14 +8,20 @@ body {
 }
 
 body {
-  background-color: #f3f4f6;
-  color: #111827;
+  background-color: #f4f1ea;
+  color: #1c1917;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.015em;
 }
 
 /* Sichtbarer Tastaturfokus für alle bedienbaren Elemente (Barrierefreiheit). */
 :focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #ff5a1f;
   outline-offset: 2px;
 }
 
@@ -27,15 +33,44 @@ body {
 }
 
 .card {
-  @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-4;
+  @apply bg-surface rounded-2xl border border-gray-200 p-4;
+  box-shadow: 0 2px 0 #e4ded1;
+  /* "backwards": nach der Animation bleibt kein transform hängen (sonst gingen Hover
+     und Vollbild-Ansichten innerhalb der Karte kaputt). */
+  animation: rise 0.35s ease-out backwards;
+}
+
+a.card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+a.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(28, 25, 23, 0.1);
+  border-color: #ff5a1f;
+}
+
+.card-dark {
+  @apply bg-ink text-white border-ink;
+  box-shadow: 0 2px 0 #000;
+}
+
+/* Kleine Versal-Überschrift über Kennzahlen. */
+.cap {
+  @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400;
+}
+
+/* Kennzeichen-Schild. */
+.plate {
+  @apply inline-block rounded-md border-2 border-current px-2 text-sm font-bold tracking-wide;
 }
 
 .btn-primary {
-  @apply bg-brand-600 text-white rounded-xl px-4 py-2.5 font-medium transition hover:bg-brand-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply bg-brand-600 text-white rounded-xl px-4 py-2.5 font-semibold transition hover:bg-brand-700 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed;
+  box-shadow: 0 6px 16px rgba(255, 90, 31, 0.3);
 }
 
 .btn-secondary {
-  @apply bg-gray-100 text-gray-700 rounded-xl px-4 py-2.5 font-medium transition hover:bg-gray-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply bg-surface text-ink border border-gray-300 rounded-xl px-4 py-2.5 font-semibold transition hover:border-ink active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 .input {
@@ -44,6 +79,38 @@ body {
 
 .label {
   @apply block text-sm font-medium text-gray-600 mb-1;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Diagrammlinie "zeichnet" sich, Fortschrittsbalken füllen sich. */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.9s ease-out forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.fill-bar {
+  transform-origin: left;
+  animation: fill-bar 0.8s ease-out both;
+}
+@keyframes fill-bar {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* Touch-Geräte: reine Text-Buttons ("Bearbeiten", "Löschen", ...) haben kein

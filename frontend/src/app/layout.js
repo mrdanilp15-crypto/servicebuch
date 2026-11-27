@@ -1,7 +1,7 @@
 import './globals.css';
 import { AuthProvider } from '../components/AuthProvider';
 import BottomNav from '../components/BottomNav';
-import Sidebar from '../components/Sidebar';
+import TopNav from '../components/TopNav';
 
 export const metadata = {
   title: 'Digitales Servicebuch',
@@ -24,7 +24,7 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2563eb',
+  themeColor: '#1c1917',
 };
 
 export default function RootLayout({ children }) {
@@ -32,12 +32,10 @@ export default function RootLayout({ children }) {
     <html lang="de">
       <body>
         <AuthProvider>
-          <div className="lg:flex">
-            <Sidebar />
-            <div className="min-h-screen flex-1 bg-gray-100 pb-20 lg:pb-0">
-              <div className="mx-auto w-full lg:max-w-[1800px]">{children}</div>
-            </div>
-          </div>
+          <TopNav />
+          <main className="min-h-screen pb-28 lg:pb-10">
+            <div className="mx-auto w-full lg:max-w-[1400px]">{children}</div>
+          </main>
           <BottomNav />
         </AuthProvider>
       </body>
