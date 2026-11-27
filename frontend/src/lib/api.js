@@ -59,10 +59,15 @@ async function fetchAttachmentUrl(attachmentId) {
 // Lädt eine Datei (PDF, JSON-Export, ...) herunter und stößt den Browser-
 // Download an. Der Dateiname kommt vom Server (Content-Disposition); Fehler
 // werden als Exception mit lesbarer Meldung geworfen, damit die UI sie zeigen kann.
-async function downloadFile(path, fallbackName = 'download') {
+async function downloadFile(path, fallbackName = 'download', { method = 'GET', body } = {}) {
   const token = getToken();
   const res = await fetch(`${API_URL}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    method,
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(body && { 'Content-Type': 'application/json' }),
+    },
+    body: body && JSON.stringify(body),
   });
   if (!res.ok) {
     let message = `Download fehlgeschlagen (Fehler ${res.status}).`;

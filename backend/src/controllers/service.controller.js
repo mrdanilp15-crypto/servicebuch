@@ -19,16 +19,32 @@ const serviceSchema = z.object({
   recurring: z.coerce.boolean().optional().default(false),
   recurringIntervalMonths: optionalInt(600),
   recurringIntervalKm: optionalInt(1_000_000),
+  laborHours: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().min(0).max(10_000).optional().nullable()),
+  billed: z.boolean().optional(),
+  parts: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, 'Teilebezeichnung fehlt.').max(150),
+        partNumber: z.string().trim().max(80).optional().nullable(),
+        manufacturer: z.string().trim().max(80).optional().nullable(),
+        quantity: z.coerce.number().positive('Anzahl muss größer als 0 sein.').max(10_000).default(1),
+        price: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().min(0).max(1_000_000).optional().nullable()),
+      })
+    )
+    .max(100)
+    .optional(),
   // Nur beim Anlegen: andere Zugeordnete benachrichtigen (wird nicht gespeichert).
   notify: z.boolean().optional(),
 });
+
+const include = { attachments: true, parts: true, payments: { orderBy: { date: 'asc' } } };
 
 async function listServices(req, res, next) {
   try {
     const services = await prisma.serviceEntry.findMany({
       where: { vehicleId: req.params.vehicleId },
       orderBy: { date: 'desc' },
-      include: { attachments: true },
+      include,
     });
     res.json(services);
   } catch (err) {
@@ -40,7 +56,7 @@ async function getService(req, res, next) {
   try {
     const service = await prisma.serviceEntry.findFirst({
       where: { id: req.params.id, vehicleId: req.params.vehicleId },
-      include: { attachments: true },
+      include,
     });
     if (!service) return res.status(404).json({ error: 'Service-Eintrag nicht gefunden.' });
     res.json(service);
@@ -52,13 +68,13 @@ async function getService(req, res, next) {
 // Legt einen Service-Eintrag an. Aktualisiert den Fahrzeug-Kilometerstand,
 // wenn der Eintrag einen höheren Stand meldet, und erzeugt bei "recurring"
 // automatisch eine ReminderRule fürs nächste Fälligkeitsdatum/-km.
-async function createService(req, res, next) {
-  try {
-    const { notify = true, ...data } = serviceSchema.parse(req.body);
-    const vehicleId = req.params.vehicleId;
+// Gemeinsam genutzt von "Service anlegen" und "offene Arbeit erledigt".
+async function createServiceEntry(vehicleId, input, actor) {
+    const { notify = true, parts, ...data } = input;
 
     const service = await prisma.serviceEntry.create({
-      data: { ...data, vehicleId },
+      data: { ...data, vehicleId, ...(parts?.length && { parts: { create: parts } }) },
+      include,
     });
 
     // Jeder Service-Eintrag ist zugleich ein Kilometerstand-Messpunkt (mit dem
@@ -102,8 +118,13 @@ async function createService(req, res, next) {
       }
     }
 
-    if (notify) await notifyServiceDone({ vehicleId, service, actor: req.user });
+    if (notify) await notifyServiceDone({ vehicleId, service, actor });
+    return service;
+}
 
+async function createService(req, res, next) {
+  try {
+    const service = await createServiceEntry(req.params.vehicleId, serviceSchema.parse(req.body), req.user);
     res.status(201).json(service);
   } catch (err) {
     next(err);
@@ -112,12 +133,14 @@ async function createService(req, res, next) {
 
 async function updateService(req, res, next) {
   try {
-    const { notify, ...data } = serviceSchema.partial().parse(req.body);
+    const { notify, parts, ...data } = serviceSchema.partial().parse(req.body);
     // Zusätzlich auf vehicleId filtern: ein Bearbeiter darf nur Einträge des
     // Fahrzeugs ändern, für das er berechtigt ist (nicht per ID fremde).
     const service = await prisma.serviceEntry.update({
       where: { id: req.params.id, vehicleId: req.params.vehicleId },
-      data,
+      // Teileliste wird, wenn mitgeschickt, komplett ersetzt.
+      data: { ...data, ...(parts && { parts: { deleteMany: {}, create: parts } }) },
+      include,
     });
 
     // Datum/Kilometerstand geändert (z.B. Tippfehler korrigiert): verknüpften
@@ -172,6 +195,40 @@ async function notifyService(req, res, next) {
   }
 }
 
+const paymentSchema = z.object({
+  amount: z.coerce.number().positive('Betrag muss größer als 0 sein.').max(10_000_000),
+  date: z.coerce.date(),
+  note: z.string().trim().max(200).optional().nullable(),
+});
+
+// Zahlung bzw. Rate zu einem Eintrag erfassen; der Eintrag gilt dann als abgerechnet.
+async function addPayment(req, res, next) {
+  try {
+    const data = paymentSchema.parse(req.body);
+    const service = await prisma.serviceEntry.update({
+      where: { id: req.params.id, vehicleId: req.params.vehicleId },
+      data: { billed: true, payments: { create: data } },
+      include,
+    });
+    res.status(201).json(service);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function deletePayment(req, res, next) {
+  try {
+    const service = await prisma.serviceEntry.update({
+      where: { id: req.params.id, vehicleId: req.params.vehicleId },
+      data: { payments: { delete: { id: req.params.paymentId } } },
+      include,
+    });
+    res.json(service);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function deleteService(req, res, next) {
   try {
     const attachments = await prisma.attachment.findMany({
@@ -187,4 +244,15 @@ async function deleteService(req, res, next) {
   }
 }
 
-module.exports = { listServices, getService, createService, updateService, deleteService, notifyService };
+module.exports = {
+  listServices,
+  getService,
+  createService,
+  createServiceEntry,
+  serviceSchema,
+  updateService,
+  deleteService,
+  notifyService,
+  addPayment,
+  deletePayment,
+};

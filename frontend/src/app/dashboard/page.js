@@ -9,7 +9,7 @@ import AuthImage from '../../components/AuthImage';
 import Icon from '../../components/Icon';
 import CountUp from '../../components/CountUp';
 import { apiFetch } from '../../lib/api';
-import { fmtDate, fmtKm, fmtMoneyRound } from '../../lib/format';
+import { fmtDate, fmtKm, fmtMoney, fmtMoneyRound } from '../../lib/format';
 
 function Stat({ label, hint, children, dark = false, alert = false, delay = 0 }) {
   return (
@@ -69,6 +69,34 @@ export default function DashboardPage() {
             <CountUp value={data.warnings.length} />
           </Stat>
         </div>
+
+        {(data.openTasks.length > 0 || data.openAmount > 0) && (
+          <div className="card">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Offene Arbeiten ({data.openTasks.length})</h2>
+              {data.openAmount > 0 && (
+                <p className="text-sm">
+                  Noch nicht bezahlt: <strong className="text-brand-700">{fmtMoney(data.openAmount)}</strong>
+                </p>
+              )}
+            </div>
+            <ul className="mt-2 divide-y">
+              {data.openTasks.slice(0, 8).map((t) => (
+                <li key={t.id} className="flex justify-between gap-3 py-2 text-sm">
+                  <Link href={`/vehicles/${t.vehicleId}`} className="min-w-0 hover:text-brand-600">
+                    <span className="font-semibold">{t.title}</span>
+                    <span className="block truncate text-xs text-gray-500">{t.vehicleLabel}</span>
+                  </Link>
+                  <span className="shrink-0 text-xs font-semibold text-gray-500">
+                    {t.source === 'REPORT' ? 'Gemeldet · ' : ''}
+                    {t.status === 'IN_PROGRESS' ? 'In Arbeit' : 'Offen'}
+                  </span>
+                </li>
+              ))}
+              {data.openTasks.length === 0 && <li className="py-2 text-sm text-gray-400">Keine offenen Arbeiten.</li>}
+            </ul>
+          </div>
+        )}
 
         {data.warnings.length > 0 && (
           <div className="card border-red-200 bg-red-50">

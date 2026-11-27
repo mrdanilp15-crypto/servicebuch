@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '../../components/AuthProvider';
 import PublicShell, { BrandHeader } from '../../components/PublicShell';
 import { apiFetch } from '../../lib/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -30,7 +28,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      router.replace('/dashboard');
+      // Die Weiterleitung übernimmt der AuthProvider (ggf. zum gescannten Fahrzeug).
     } catch (err) {
       setError(err.message);
     } finally {

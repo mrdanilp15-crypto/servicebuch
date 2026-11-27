@@ -19,7 +19,8 @@ async function getDashboard(req, res, next) {
         currentMileage: true,
         headerImage: true,
         tags: true,
-        serviceEntries: { select: { date: true, cost: true } },
+        serviceEntries: { select: { date: true, cost: true, billed: true, payments: { select: { amount: true } } } },
+        tasks: { where: { status: { not: 'DONE' } }, select: { id: true, title: true, status: true, source: true } },
         mileageEntries: { select: { date: true, mileage: true }, orderBy: { date: 'asc' } },
         reminderRules: {
           where: { active: true },
@@ -80,7 +81,22 @@ async function getDashboard(req, res, next) {
 
     dueServices.sort((a, b) => new Date(a.dueDate || 0) - new Date(b.dueDate || 0));
 
+    // Offene Arbeiten und noch nicht bezahlte Beträge.
+    const openTasks = vehicles.flatMap((v) =>
+      v.tasks.map((t) => ({ ...t, vehicleId: v.id, vehicleLabel: `${v.make} ${v.model} (${v.licensePlate})` }))
+    );
+    const openAmount = vehicles.reduce(
+      (sum, v) =>
+        sum +
+        v.serviceEntries
+          .filter((e) => e.billed)
+          .reduce((s, e) => s + Math.max(0, (e.cost || 0) - e.payments.reduce((p, x) => p + x.amount, 0)), 0),
+      0
+    );
+
     res.json({
+      openTasks,
+      openAmount: Math.round(openAmount * 100) / 100,
       totalVehicles,
       vehicles: vehicles.map((v) => ({
         id: v.id,

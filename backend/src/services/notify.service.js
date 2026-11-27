@@ -7,38 +7,48 @@ function fmtDate(d) {
   return `${String(x.getUTCDate()).padStart(2, '0')}.${String(x.getUTCMonth() + 1).padStart(2, '0')}.${x.getUTCFullYear()}`;
 }
 
-// Meldet allen ANDEREN Zugeordneten (nicht dem Ersteller), dass ein Service
-// erledigt wurde - z.B. wenn der Mechaniker den Eintrag anlegt und der
-// Fahrzeugbesitzer informiert werden soll. Fehler beim Senden dürfen das
-// Speichern des Eintrags nie verhindern.
-async function notifyServiceDone({ vehicleId, service, actor, message = '' }) {
+const vehicleLabel = (v) => `${v.make} ${v.model} (${v.licensePlate})`;
+
+// Sendet eine Meldung an alle ANDEREN Zugeordneten (nicht an den Auslöser);
+// mit includeAdmins zusätzlich an alle Admins. body bekommt das Fahrzeug und
+// liefert den Text. Fehler beim Senden dürfen die auslösende Aktion nie
+// verhindern. Gibt die Anzahl der Empfänger zurück.
+async function notifyVehicleUsers({ vehicleId, actor, title, body, type, includeAdmins = false }) {
   try {
-    const vehicle = await prisma.vehicle.findUnique({
-      where: { id: vehicleId },
-      include: { assignments: true },
-    });
+    const vehicle = await prisma.vehicle.findUnique({ where: { id: vehicleId }, include: { assignments: true } });
     if (!vehicle) return 0;
-    const recipients = vehicle.assignments.map((a) => a.userId).filter((id) => id !== actor.id);
-
-    const title = `Hurra, ${service.type} ist erledigt!`;
-    const body =
-      `${vehicle.make} ${vehicle.model} (${vehicle.licensePlate}): ` +
-      `${service.type} am ${fmtDate(service.date)} bei ${Number(service.mileage).toLocaleString('de-DE')} km ` +
-      `eingetragen von ${actor.name}.` +
-      (message ? `
-${actor.name}: ${message}` : '');
-
-    for (const userId of recipients) {
-      await prisma.notification.create({
-        data: { userId, vehicleId, title, body, type: 'SERVICE_DONE' },
-      });
-      sendPushToUser(userId, { title, body, url: `/vehicles/${vehicleId}` }).catch(() => {});
+    const ids = new Set(vehicle.assignments.map((a) => a.userId));
+    if (includeAdmins) {
+      const admins = await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
+      admins.forEach((a) => ids.add(a.id));
     }
-    return recipients.length;
+    ids.delete(actor.id);
+
+    const text = body(vehicle, vehicleLabel(vehicle));
+    for (const userId of ids) {
+      await prisma.notification.create({ data: { userId, vehicleId, title, body: text, type } });
+      sendPushToUser(userId, { title, body: text, url: `/vehicles/${vehicleId}` }).catch(() => {});
+    }
+    return ids.size;
   } catch (err) {
-    console.error('[notify] Service-Benachrichtigung fehlgeschlagen:', err.message);
+    console.error('[notify] Benachrichtigung fehlgeschlagen:', err.message);
     return 0;
   }
 }
 
-module.exports = { notifyServiceDone };
+// "Hurra, ... ist erledigt!" - z.B. wenn der Mechaniker den Eintrag anlegt und
+// der Fahrzeugbesitzer informiert werden soll.
+function notifyServiceDone({ vehicleId, service, actor, message = '' }) {
+  const km = service.mileage > 0 ? ` bei ${Number(service.mileage).toLocaleString('de-DE')} km` : '';
+  return notifyVehicleUsers({
+    vehicleId,
+    actor,
+    type: 'SERVICE_DONE',
+    title: `Hurra, ${service.type} ist erledigt!`,
+    body: (_v, label) =>
+      `${label}: ${service.type} am ${fmtDate(service.date)}${km} eingetragen von ${actor.name}.` +
+      (message ? `\n${actor.name}: ${message}` : ''),
+  });
+}
+
+module.exports = { notifyServiceDone, notifyVehicleUsers };

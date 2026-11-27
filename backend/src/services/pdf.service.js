@@ -480,7 +480,16 @@ async function drawEntry(doc, entry, { withImages, layout = 'row', repeatHeader 
 
   const badgeW = entry.important ? 52 : 0;
   const typeText = safe(entry.type);
-  const notes = entry.notes ? trimText(entry.notes, 1800) : '';
+  // Verbaute Teile und Arbeitszeit stehen zusammen mit den Notizen.
+  const partLines = (entry.parts || []).map(
+    (p) =>
+      `- ${p.quantity !== 1 ? `${p.quantity} x ` : ''}${p.name}${p.manufacturer ? `, ${p.manufacturer}` : ''}${p.partNumber ? ` (Nr. ${p.partNumber})` : ''}`
+  );
+  const extra = [
+    entry.laborHours ? `Arbeitszeit: ${String(entry.laborHours).replace('.', ',')} Std.` : '',
+    partLines.length ? `Teile:\n${partLines.join('\n')}` : '',
+  ];
+  const notes = trimText([entry.notes || '', ...extra].filter(Boolean).join('\n'), 1800);
 
   doc.font(FONT_BOLD).fontSize(11.5);
   const typeH = doc.heightOfString(typeText, { width: mainW - (badgeW ? badgeW + 8 : 0) });

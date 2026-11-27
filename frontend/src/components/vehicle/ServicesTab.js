@@ -5,6 +5,7 @@ import { AttachmentList, ImageThumb, openAttachmentFile } from '../AttachmentVie
 import Icon from '../Icon';
 import { useAuth } from '../AuthProvider';
 import ImportPanel from './ImportPanel';
+import { PartsEditor, PartsSummary, PaymentBox } from './ServiceExtras';
 import { apiFetch, downloadFile } from '../../lib/api';
 import { fmtDate, fmtKm, fmtMoney } from '../../lib/format';
 
@@ -23,6 +24,9 @@ const emptyForm = {
   recurringIntervalMonths: '',
   recurringIntervalKm: '',
   notify: true,
+  laborHours: '',
+  billed: false,
+  parts: [],
 };
 
 export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }) {
@@ -82,6 +86,15 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
       recurring: s.recurring,
       recurringIntervalMonths: s.recurringIntervalMonths ?? '',
       recurringIntervalKm: s.recurringIntervalKm ?? '',
+      laborHours: s.laborHours ?? '',
+      billed: !!s.billed,
+      parts: (s.parts || []).map((p) => ({
+        name: p.name,
+        partNumber: p.partNumber || '',
+        manufacturer: p.manufacturer || '',
+        quantity: String(p.quantity),
+        price: p.price ?? '',
+      })),
     });
     setUseCustomType(!SERVICE_TYPES.includes(s.type));
     setExistingAttachments(s.attachments || []);
@@ -139,6 +152,10 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
         cost: form.cost ? Number(form.cost) : 0,
         recurringIntervalMonths: form.recurringIntervalMonths ? Number(form.recurringIntervalMonths) : null,
         recurringIntervalKm: form.recurringIntervalKm ? Number(form.recurringIntervalKm) : null,
+        laborHours: form.laborHours === '' ? null : Number(form.laborHours),
+        parts: form.parts
+          .filter((p) => p.name.trim())
+          .map((p) => ({ ...p, quantity: Number(p.quantity) || 1, price: p.price === '' ? null : Number(p.price) })),
       };
 
       const entry = editingId
@@ -346,6 +363,29 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
             />
           </div>
 
+          <PartsEditor
+            parts={form.parts}
+            onChange={(parts) => setForm((f) => ({ ...f, parts }))}
+            onUseTotal={(total) => setForm((f) => ({ ...f, cost: total }))}
+          />
+          <div className="grid grid-cols-2 items-end gap-3">
+            <div>
+              <label className="label">Arbeitszeit (Std.)</label>
+              <input
+                className="input"
+                type="number"
+                min="0"
+                step="0.25"
+                value={form.laborHours}
+                onChange={(e) => setForm({ ...form, laborHours: e.target.value })}
+              />
+            </div>
+            <label className="flex items-center gap-2 pb-3 text-sm">
+              <input type="checkbox" checked={form.billed} onChange={(e) => setForm({ ...form, billed: e.target.checked })} />
+              Wird abgerechnet (offen/bezahlt)
+            </label>
+          </div>
+
           {existingAttachments.length > 0 && (
             <div>
               <label className="label">Vorhandene Anhänge</label>
@@ -489,6 +529,8 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
               <p className="shrink-0 pl-3 text-sm font-semibold">{fmtMoney(s.cost)}</p>
             </div>
             {s.notes && <p className="text-sm text-gray-600 mt-1">{s.notes}</p>}
+            <PartsSummary service={s} />
+            <PaymentBox vehicleId={vehicle.id} service={s} canEdit={canEdit} onChanged={load} />
             <AttachmentList attachments={s.attachments} />
             <div className="flex gap-3 mt-2 text-xs">
               {canEdit && (

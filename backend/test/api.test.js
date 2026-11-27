@@ -308,6 +308,106 @@ test('Import aus CSV: Vorschau erkennt Spalten, Übernahme legt Einträge ohne K
   assert.equal(r.status, 400);
 });
 
+test('Mangel melden (auch als Betrachter), offene Arbeiten, Erledigt erzeugt Service-Eintrag', async () => {
+  const v = (await api('/vehicles', { method: 'POST', token: ctx.admin, body: { licensePlate: 'TA-1', make: 'VW', model: 'T4', currentMileage: 1000 } })).data;
+  ctx.taskVid = v.id;
+  await api(`/vehicles/${v.id}/assign`, { method: 'POST', token: ctx.admin, body: { userId: ctx.viewerId, role: 'VIEWER' } });
+
+  const fd = new FormData();
+  fd.append('title', 'Geräusch vorne links');
+  fd.append('description', 'beim Lenken');
+  fd.append('photo', new Blob([await photo(600, 400, '#000000')], { type: 'image/jpeg' }), 'foto.jpg');
+  let r = await api(`/vehicles/${v.id}/report`, { method: 'POST', token: ctx.viewer, form: fd });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.source, 'REPORT');
+  assert.ok(r.data.attachmentId);
+  const note = (await api('/notifications', { token: ctx.admin })).data.find((n) => n.type === 'DEFECT' && n.vehicleId === v.id);
+  assert.ok(note, 'Werkstatt wird über den Mangel benachrichtigt');
+
+  // Betrachter darf lesen, aber weder Aufgaben ändern noch erledigen
+  assert.equal((await api(`/vehicles/${v.id}/tasks`, { token: ctx.viewer })).data.length, 1);
+  assert.equal((await api(`/vehicles/${v.id}/tasks`, { method: 'POST', token: ctx.viewer, body: { title: 'x' } })).status, 403);
+  assert.equal((await api(`/vehicles/${v.id}/tasks/${r.data.id}/complete`, { method: 'POST', token: ctx.viewer, body: {} })).status, 403);
+
+  const taskId = r.data.id;
+  assert.equal((await api(`/vehicles/${v.id}/tasks/${taskId}`, { method: 'PUT', token: ctx.admin, body: { status: 'IN_PROGRESS' } })).data.status, 'IN_PROGRESS');
+  r = await api(`/vehicles/${v.id}/tasks/${taskId}/complete`, { method: 'POST', token: ctx.admin, body: { date: today, mileage: 1200, cost: 80 } });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.task.status, 'DONE');
+  assert.equal(r.data.service.type, 'Geräusch vorne links');
+  assert.ok((await api('/notifications', { token: ctx.viewer })).data.some((n) => n.type === 'SERVICE_DONE' && n.vehicleId === v.id));
+  assert.equal((await api(`/vehicles/${v.id}/tasks/${taskId}/complete`, { method: 'POST', token: ctx.admin, body: { date: today, mileage: 1 } })).status, 400);
+  assert.equal((await api(`/vehicles/${v.id}/tasks/${taskId}`, { method: 'DELETE', token: ctx.admin })).status, 204);
+  assert.equal((await api(`/attachments/${r.data.task.attachmentId}`, { token: ctx.admin })).status, 404, 'Foto wird mit gelöscht');
+});
+
+test('Teile, Arbeitszeit und Abrechnung mit Raten', async () => {
+  const vid = ctx.taskVid;
+  let r = await api(`/vehicles/${vid}/services`, {
+    method: 'POST',
+    token: ctx.admin,
+    body: { date: today, mileage: 1300, type: 'Bremsen', cost: 200, laborHours: 2.5, billed: true, notify: false,
+      parts: [{ name: 'Bremsscheibe', partNumber: '123-ABC', manufacturer: 'ATE', quantity: 2, price: 45 }] },
+  });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.parts.length, 1);
+  assert.equal(r.data.laborHours, 2.5);
+  const sid = r.data.id;
+  const open = async () => (await api('/dashboard', { token: ctx.viewer })).data.openAmount;
+  assert.equal(await open(), 200);
+
+  r = await api(`/vehicles/${vid}/services/${sid}/payments`, { method: 'POST', token: ctx.admin, body: { amount: 50, date: today, note: 'Rate 1' } });
+  assert.equal(r.status, 201);
+  assert.equal(await open(), 150);
+  assert.equal((await api(`/vehicles/${vid}/services/${sid}/payments`, { method: 'POST', token: ctx.viewer, body: { amount: 1, date: today } })).status, 403);
+  assert.equal((await api(`/vehicles/${vid}/services/${sid}/payments`, { method: 'POST', token: ctx.admin, body: { amount: -5, date: today } })).status, 400);
+  r = await api(`/vehicles/${vid}/services/${sid}/payments/${r.data.payments[0].id}`, { method: 'DELETE', token: ctx.admin });
+  assert.equal(r.data.payments.length, 0);
+
+  r = await api(`/vehicles/${vid}/services/${sid}`, { method: 'PUT', token: ctx.admin, body: { parts: [{ name: 'Beläge' }] } });
+  assert.deepEqual(r.data.parts.map((p) => p.name), ['Beläge']);
+  r = await api(`/vehicles/${vid}/services/${sid}`, { method: 'PUT', token: ctx.admin, body: { notes: 'x' } });
+  assert.equal(r.data.parts.length, 1, 'ohne parts bleibt die Liste erhalten');
+  assert.equal((await api(`/vehicles/${vid}/pdf`, { token: ctx.admin })).status, 200);
+});
+
+test('Dokumente mit Ablaufdatum legen eine Erinnerung an und werden vollständig gelöscht', async () => {
+  const vid = ctx.taskVid;
+  const fd = new FormData();
+  fd.append('title', 'Versicherung');
+  fd.append('category', 'VERSICHERUNG');
+  fd.append('expiresAt', '2030-06-30');
+  fd.append('file', new Blob([Buffer.from('%PDF-1.4\n%%EOF')], { type: 'application/pdf' }), 'police.pdf');
+  let r = await api(`/vehicles/${vid}/documents`, { method: 'POST', token: ctx.admin, form: fd });
+  assert.equal(r.status, 201);
+  const doc = r.data;
+  const rules = (await api(`/vehicles/${vid}/reminders`, { token: ctx.admin })).data;
+  const rule = rules.find((x) => x.id === doc.reminderRuleId);
+  assert.match(rule.label, /Versicherung läuft am 30.06.2030 ab/);
+  assert.equal(rule.dueDate.slice(0, 10), '2030-05-31');
+
+  r = await api(`/vehicles/${vid}/documents`, { token: ctx.viewer });
+  assert.equal(r.data[0].file.originalName, 'police.pdf');
+  assert.equal((await api(`/attachments/${doc.attachmentId}`, { token: ctx.viewer })).status, 200);
+  assert.equal((await api(`/attachments/${doc.attachmentId}`, { method: 'DELETE', token: ctx.admin })).status, 400);
+  assert.equal((await api(`/vehicles/${vid}/documents/${doc.id}`, { method: 'DELETE', token: ctx.viewer })).status, 403);
+  assert.equal((await api(`/vehicles/${vid}/documents/${doc.id}`, { method: 'DELETE', token: ctx.admin })).status, 204);
+  assert.equal((await api(`/attachments/${doc.attachmentId}`, { token: ctx.admin })).status, 404);
+  assert.ok(!(await api(`/vehicles/${vid}/reminders`, { token: ctx.admin })).data.some((x) => x.id === doc.reminderRuleId));
+  // Aufräumen, damit der spätere Datei-Zähltest stimmt
+  assert.equal((await api(`/vehicles/${vid}`, { method: 'DELETE', token: ctx.admin })).status, 204);
+});
+
+test('Backup nur für Admins mit Passwort', async () => {
+  assert.equal((await api('/admin/backup', { method: 'POST', token: ctx.viewer, body: { password: 'x' } })).status, 403);
+  assert.equal((await api('/admin/backup', { method: 'POST', token: ctx.admin, body: { password: 'falsch' } })).status, 400);
+  const r = await api('/admin/backup', { method: 'POST', token: ctx.admin, body: { password: 'Geheim1234' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.subarray(0, 2).toString(), 'PK');
+  const names = r.data.toString('latin1');
+  for (const n of ['dev.db', 'secrets.json', 'LIESMICH.txt', 'uploads/']) assert.ok(names.includes(n), n);
+});
+
 test('Letzter Admin/Besitzer ist geschützt', async () => {
   const me = (await api('/auth/me', { token: ctx.admin })).data.user;
   assert.equal((await api(`/users/${me.id}/role`, { method: 'PUT', token: ctx.admin, body: { role: 'USER' } })).status, 400);

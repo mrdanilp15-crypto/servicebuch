@@ -402,6 +402,20 @@ Domain/IP die App erreichbar ist, ohne Rebuild.
 4. **Reverse Proxy / HTTPS**: für Produktion zwingend erforderlich (Web Push, sichere Cookies
    falls später ergänzt).
 
+## Werkstatt-Funktionen
+
+- **Arbeiten** (Tab je Fahrzeug): offen / in Arbeit / erledigt. „Erledigt“ legt direkt den
+  Service-Eintrag an und benachrichtigt die anderen Zugeordneten.
+- **Mangel melden**: jeder mit Zugriff (auch Betrachter), optional mit Foto; Zugeordnete und Admins
+  werden benachrichtigt.
+- **Teile & Arbeitszeit** je Service-Eintrag (auch im PDF).
+- **Abrechnung**: Eintrag als „wird abgerechnet“ markieren, Zahlungen/Raten erfassen; offene Summe im
+  Dashboard. (Dient der Übersicht, ersetzt keine Rechnung/Buchhaltung.)
+- **QR-Code** je Fahrzeug (Übersicht) zum Ausdrucken; nach Scan und Login landet man beim Fahrzeug.
+- **Dokumente** (Fahrzeugschein, Versicherung, Prüfberichte) mit Ablaufdatum; Erinnerung 30 Tage vorher.
+- **Backup** (Admin, unter „Mein Konto“, mit Passwortbestätigung): ZIP mit Datenbank, Uploads,
+  Schlüsseln und Anleitung zum Zurückspielen. Die Datei ist so vertraulich wie das System selbst.
+
 ## Tests
 
 `cd backend && npm test` startet ein echtes Backend mit frischer temporärer Datenbank und prüft die

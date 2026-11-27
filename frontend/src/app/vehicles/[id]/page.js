@@ -10,6 +10,8 @@ import ServicesTab from '../../../components/vehicle/ServicesTab';
 import MileageTab from '../../../components/vehicle/MileageTab';
 import GalleryTab from '../../../components/vehicle/GalleryTab';
 import RemindersTab from '../../../components/vehicle/RemindersTab';
+import TasksTab from '../../../components/vehicle/TasksTab';
+import DocumentsTab from '../../../components/vehicle/DocumentsTab';
 import { useAuth } from '../../../components/AuthProvider';
 import { apiFetch } from '../../../lib/api';
 import { fmtKm } from '../../../lib/format';
@@ -17,7 +19,9 @@ import { fmtKm } from '../../../lib/format';
 const TABS = [
   { key: 'overview', label: 'Übersicht' },
   { key: 'services', label: 'Service' },
+  { key: 'tasks', label: 'Arbeiten' },
   { key: 'mileage', label: 'Kilometer' },
+  { key: 'documents', label: 'Dokumente' },
   { key: 'gallery', label: 'Galerie' },
   { key: 'reminders', label: 'Erinnerungen' },
 ];
@@ -120,12 +124,14 @@ export default function VehicleDetailPage() {
       <div key={tab} className="p-4 md:p-6 lg:p-8">
         {!canEdit && (
           <p className="mb-4 rounded-xl bg-brand-50 px-4 py-2.5 text-sm text-brand-700">
-            Du hast hier nur Leserechte (Betrachter): Einträge ansehen und PDF exportieren ist möglich, ändern nicht.
+            Du hast hier Leserechte (Betrachter): ansehen, PDF exportieren und unter „Arbeiten“ einen Mangel melden.
           </p>
         )}
 
         {tab === 'overview' && <OverviewTab vehicle={vehicle} onChange={setVehicle} canEdit={canEdit} isOwner={isOwner} />}
         {tab === 'services' && <ServicesTab vehicle={vehicle} canEdit={canEdit} onVehicleChange={refreshVehicle} />}
+        {tab === 'tasks' && <TasksTab vehicle={vehicle} canEdit={canEdit} onVehicleChange={refreshVehicle} />}
+        {tab === 'documents' && <DocumentsTab vehicle={vehicle} canEdit={canEdit} />}
         {tab === 'mileage' && <MileageTab vehicle={vehicle} canEdit={canEdit} onVehicleChange={refreshVehicle} />}
         {tab === 'gallery' && <GalleryTab vehicle={vehicle} canEdit={canEdit} />}
         {tab === 'reminders' && <RemindersTab vehicle={vehicle} canEdit={canEdit} onVehicleChange={refreshVehicle} />}

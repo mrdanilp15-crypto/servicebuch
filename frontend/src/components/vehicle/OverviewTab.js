@@ -5,6 +5,7 @@ import AuthImage from '../AuthImage';
 import AssignmentBox from './AssignmentBox';
 import Icon from '../Icon';
 import TagInput from '../TagInput';
+import QrBox from './QrBox';
 import { apiFetch } from '../../lib/api';
 import { fmtKm } from '../../lib/format';
 
@@ -98,6 +99,9 @@ export default function OverviewTab({ vehicle, onChange, canEdit = true, isOwner
         )}
 
         <div className="hidden md:block">{assignmentBox}</div>
+        <div className="hidden md:block">
+          <QrBox vehicle={vehicle} />
+        </div>
       </div>
 
       <div className="card space-y-3 md:col-span-3">
@@ -155,7 +159,10 @@ export default function OverviewTab({ vehicle, onChange, canEdit = true, isOwner
         )}
       </div>
 
-      <div className="md:hidden">{assignmentBox}</div>
+      <div className="space-y-4 md:hidden">
+        {assignmentBox}
+        <QrBox vehicle={vehicle} />
+      </div>
     </div>
   );
 }

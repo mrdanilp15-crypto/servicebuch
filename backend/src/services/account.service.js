@@ -22,7 +22,9 @@ async function exportUserData(userId) {
     include: {
       vehicle: {
         include: {
-          serviceEntries: { orderBy: { date: 'asc' }, include: { attachments: { select: { id: true, type: true, originalName: true, mimeType: true, size: true, createdAt: true } } } },
+          tasks: true,
+          documents: true,
+          serviceEntries: { orderBy: { date: 'asc' }, include: { parts: true, payments: true, attachments: { select: { id: true, type: true, originalName: true, mimeType: true, size: true, createdAt: true } } } },
           mileageEntries: { orderBy: { date: 'asc' } },
           reminderRules: true,
           images: { select: { id: true, caption: true, createdAt: true } },

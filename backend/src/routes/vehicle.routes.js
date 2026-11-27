@@ -7,6 +7,10 @@ const serviceRoutes = require('./service.routes');
 const uploadRoutes = require('./upload.routes');
 const pdfRoutes = require('./pdf.routes');
 const importRoutes = require('./import.routes');
+const taskRoutes = require('./task.routes');
+const documentRoutes = require('./document.routes');
+const upload = require('../middleware/upload');
+const { reportDefect } = require('../controllers/task.controller');
 
 router.use(requireAuth);
 
@@ -29,5 +33,9 @@ router.use('/:vehicleId/services', access, serviceRoutes);
 router.use('/:vehicleId/uploads', requireVehicleAccess('EDITOR'), uploadRoutes);
 router.use('/:vehicleId/pdf', requireVehicleAccess('VIEWER'), pdfRoutes);
 router.use('/:vehicleId/import', requireVehicleAccess('EDITOR'), importRoutes);
+router.use('/:vehicleId/tasks', access, taskRoutes);
+router.use('/:vehicleId/documents', access, documentRoutes);
+// Mangel melden dürfen auch Betrachter (z.B. der Fahrzeugbesitzer).
+router.post('/:vehicleId/report', requireVehicleAccess('VIEWER'), upload.single('photo'), reportDefect);
 
 module.exports = router;

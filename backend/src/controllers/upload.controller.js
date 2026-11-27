@@ -108,6 +108,9 @@ async function deleteAttachment(req, res, next) {
   try {
     const attachment = await loadAttachmentWithAccess(req, res, 'EDITOR');
     if (!attachment) return;
+    if (await prisma.document.findFirst({ where: { attachmentId: attachment.id }, select: { id: true } })) {
+      return res.status(400).json({ error: 'Diese Datei gehört zu einem Dokument und wird dort gelöscht.' });
+    }
     await prisma.attachment.delete({ where: { id: attachment.id } });
     // Falls die Datei als Headerbild verwendet wurde, Verweis entfernen.
     await prisma.vehicle.updateMany({ where: { id: attachment.vehicleId, headerImage: attachment.id }, data: { headerImage: null } });

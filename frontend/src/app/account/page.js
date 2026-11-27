@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Header from '../../components/Header';
 import Icon from '../../components/Icon';
 import PushManager from '../../components/PushManager';
+import BackupBox from '../../components/BackupBox';
 import { useAuth } from '../../components/AuthProvider';
 import { apiFetch, downloadFile } from '../../lib/api';
 
@@ -157,6 +158,8 @@ export default function AccountPage() {
             {pwBusy ? 'Speichern…' : 'Passwort ändern'}
           </button>
         </form>
+
+        {user.role === 'ADMIN' && <BackupBox />}
 
         <div className="card space-y-3">
           <h2 className="font-semibold">Meine Daten</h2>

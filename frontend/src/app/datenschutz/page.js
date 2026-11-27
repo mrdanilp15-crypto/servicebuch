@@ -41,7 +41,7 @@ export default function DatenschutzPage() {
           <li>
             <strong>Fahrzeug- und Wartungsdaten:</strong> Kennzeichen, Hersteller, Modell, Baujahr,
             Fahrzeug-Identifikationsnummer (FIN), Kilometerstände, Service-Einträge (Datum, Art, Werkstatt, Kosten,
-            Notizen), Erinnerungen, frei vergebene Tags und die Zuordnung, wer auf welches Fahrzeug zugreifen darf.
+            Notizen), Erinnerungen, verbaute Teile, Arbeitszeit, Zahlungen, offene Arbeiten und gemeldete Mängel (mit Namen), Fahrzeugdokumente, frei vergebene Tags und die Zuordnung, wer auf welches Fahrzeug zugreifen darf.
             Kennzeichen und FIN können einen Personenbezug haben.
           </li>
           <li>

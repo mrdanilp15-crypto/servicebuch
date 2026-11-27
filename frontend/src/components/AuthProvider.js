@@ -45,8 +45,16 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (loading) return;
-    if (!user && !isPublicPath(pathname)) router.replace('/login');
-    if (user && AUTH_ONLY_PATHS.includes(pathname)) router.replace('/dashboard');
+    if (!user && !isPublicPath(pathname)) {
+      // Ziel merken (z.B. QR-Code gescannt) - nur Fahrzeugseiten dieser App.
+      if (/^\/vehicles\/[\w-]+$/.test(pathname)) sessionStorage.setItem('sb_next', pathname);
+      router.replace('/login');
+    }
+    if (user && AUTH_ONLY_PATHS.includes(pathname)) {
+      const next = sessionStorage.getItem('sb_next');
+      sessionStorage.removeItem('sb_next');
+      router.replace(next || '/dashboard');
+    }
   }, [user, loading, pathname, router]);
 
   const login = async (email, password) => {

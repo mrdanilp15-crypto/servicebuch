@@ -24,7 +24,7 @@ async function exportVehiclePdf(req, res, next) {
     const vehicle = await prisma.vehicle.findUnique({
       where: { id: req.params.vehicleId },
       include: {
-        serviceEntries: { orderBy: { date: 'desc' }, include: { attachments: { orderBy: { createdAt: 'asc' } } } },
+        serviceEntries: { orderBy: { date: 'desc' }, include: { parts: true, attachments: { orderBy: { createdAt: 'asc' } } } },
         mileageEntries: { select: { date: true, mileage: true, source: true } },
         reminderRules: { where: { active: true } },
       },
@@ -55,7 +55,7 @@ async function exportServicePdf(req, res, next) {
     // über ein berechtigtes Fahrzeug fremde Einträge als PDF abrufen).
     const entry = await prisma.serviceEntry.findFirst({
       where: { id: serviceId, vehicleId },
-      include: { attachments: { orderBy: { createdAt: 'asc' } } },
+      include: { parts: true, attachments: { orderBy: { createdAt: 'asc' } } },
     });
     if (!vehicle || !entry) return res.status(404).json({ error: 'Nicht gefunden.' });
 
