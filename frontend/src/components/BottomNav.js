@@ -35,7 +35,7 @@ export default function BottomNav() {
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 short:py-1 text-[11px] transition active:scale-95 ${
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 short:py-1 text-[11px] transition active:scale-95 ${
                 active ? 'font-semibold text-brand-600' : 'text-gray-500'
               }`}
             >
@@ -46,7 +46,7 @@ export default function BottomNav() {
               ) : (
                 <Icon name={item.icon} className="h-6 w-6" strokeWidth={active ? 2 : 1.7} />
               )}
-              <span className="short:sr-only">{item.label}</span>
+              <span className="max-w-full truncate short:sr-only">{item.label}</span>
             </Link>
           );
         })}

@@ -260,7 +260,7 @@ export default function MileageTab({ vehicle, canEdit = true, onVehicleChange })
                 </form>
               </li>
             ) : (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-2">
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
                 <div className="min-w-0">
                   <p className="font-medium">{fmtKm(e.mileage)}</p>
                   <p className="text-xs text-gray-500">
@@ -268,7 +268,7 @@ export default function MileageTab({ vehicle, canEdit = true, onVehicleChange })
                     {SOURCE_LABEL[e.source] ? ` · ${SOURCE_LABEL[e.source]}` : ''}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="ml-auto flex items-center gap-3">
                   {e.photoPath && (
                     <ImageThumb
                       attachmentId={e.photoPath}

@@ -214,7 +214,7 @@ export default function AdminUsersPage() {
                     {u.email} · seit {fmtDate(u.createdAt)}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <select
                     aria-label={`Rolle von ${u.name}`}
                     className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm"

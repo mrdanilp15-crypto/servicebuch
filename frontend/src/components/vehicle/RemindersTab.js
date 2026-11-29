@@ -265,8 +265,8 @@ export default function RemindersTab({ vehicle, canEdit = true, onVehicleChange 
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {rules.map((r) => (
-          <div key={r.id} className={`card flex items-center justify-between ${!r.active ? 'opacity-50' : ''}`}>
-            <div className="min-w-0 flex-1 pr-3">
+          <div key={r.id} className={`card flex flex-wrap items-center justify-between gap-2 ${!r.active ? 'opacity-50' : ''}`}>
+            <div className="min-w-0 flex-1 basis-56">
               <p className="font-medium">{r.label}</p>
               <p className="text-xs text-gray-500">
                 {TYPE_LABELS[r.type] || r.type}

@@ -64,10 +64,13 @@ export default function VehiclesPage() {
                 className="w-16 h-16 rounded-xl object-cover shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold truncate">
+                <p className="break-words font-semibold leading-snug">
                   {v.make} {v.model}
                 </p>
-                <p className="text-sm text-gray-500">{v.licensePlate}</p>
+                <p className="flex flex-wrap justify-between gap-x-3 text-sm text-gray-500">
+                  <span className="whitespace-nowrap">{v.licensePlate}</span>
+                  <span className="whitespace-nowrap">{fmtKm(v.currentMileage)}</span>
+                </p>
                 <div className="flex gap-1 mt-1 flex-wrap">
                   {v.tags.map((t) => (
                     <span key={t} className="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
@@ -76,7 +79,6 @@ export default function VehiclesPage() {
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-gray-500 shrink-0">{fmtKm(v.currentMileage)}</p>
             </Link>
           ))}
         </div>

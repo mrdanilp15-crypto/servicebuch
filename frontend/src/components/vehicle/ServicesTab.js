@@ -510,8 +510,8 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
               }`}
             />
           <div className="card" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
-            <div className="flex justify-between items-start">
-              <div>
+            <div className="flex justify-between items-start gap-2">
+              <div className="min-w-0 break-words">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {s.type}
                   {s.important && (
@@ -526,13 +526,13 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
                   {s.workshop ? ` · ${s.workshop}` : ''}
                 </p>
               </div>
-              <p className="shrink-0 pl-3 text-sm font-semibold">{fmtMoney(s.cost)}</p>
+              <p className="shrink-0 whitespace-nowrap text-sm font-semibold">{fmtMoney(s.cost)}</p>
             </div>
             {s.notes && <p className="text-sm text-gray-600 mt-1">{s.notes}</p>}
             <PartsSummary service={s} />
             <PaymentBox vehicleId={vehicle.id} service={s} canEdit={canEdit} onChanged={load} />
             <AttachmentList attachments={s.attachments} />
-            <div className="flex gap-3 mt-2 text-xs">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs [&>button]:whitespace-nowrap">
               {canEdit && (
                 <button onClick={() => openEdit(s)} className="text-brand-600">
                   Bearbeiten
@@ -543,7 +543,7 @@ export default function ServicesTab({ vehicle, canEdit = true, onVehicleChange }
                 disabled={pdfBusy === s.id}
                 className="text-brand-600"
               >
-                {pdfBusy === s.id ? 'Wird erstellt…' : 'PDF exportieren'}
+                {pdfBusy === s.id ? 'Wird erstellt…' : 'PDF'}
               </button>
               {canEdit && (
                 <button onClick={() => remove(s.id)} className="text-red-600">

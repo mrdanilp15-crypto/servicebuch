@@ -182,12 +182,14 @@ export default function DashboardPage() {
               >
                 <AuthImage attachmentId={v.headerImage} className="w-11 h-11 rounded-lg object-cover shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium truncate">
+                  <p className="break-words font-medium leading-snug">
                     {v.make} {v.model}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">{v.licensePlate}</p>
+                  <p className="flex flex-wrap justify-between gap-x-3 text-xs text-gray-500">
+                    <span className="whitespace-nowrap">{v.licensePlate}</span>
+                    <span className="whitespace-nowrap">{fmtKm(v.currentMileage)}</span>
+                  </p>
                 </div>
-                <p className="text-xs text-gray-500 shrink-0">{fmtKm(v.currentMileage)}</p>
               </Link>
             ))}
           </div>

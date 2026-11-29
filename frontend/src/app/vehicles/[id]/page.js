@@ -76,20 +76,24 @@ export default function VehicleDetailPage() {
       <Header title={`${vehicle.make} ${vehicle.model}`} back hideOnDesktop />
 
       <section className="bg-ink px-4 pb-5 pt-2 text-white md:px-6 lg:mx-8 lg:mt-6 lg:rounded-3xl lg:px-8 lg:py-6">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {vehicle.headerImage && tab !== 'overview' && (
-            <AuthImage attachmentId={vehicle.headerImage} className="h-20 w-32 rounded-xl object-cover md:h-24 md:w-40" />
-          )}
-          <div className="min-w-0 flex-1">
-            <span className="plate">{vehicle.licensePlate}</span>
-            <p className="mt-1 hidden truncate text-3xl font-extrabold tracking-tight lg:block">
-              {vehicle.make} {vehicle.model}
-            </p>
-            <p className="text-sm text-white/60">
-              {vehicle.year ? `Baujahr ${vehicle.year}` : `${vehicle.make} ${vehicle.model}`}
-            </p>
+        {/* Zwei Ebenen: Foto/Kennzeichen, darunter (bzw. rechts, wenn Platz ist) der
+            Kilometerstand - nichts darf sich bei großer Systemschrift überlappen. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 max-w-full items-center gap-3 md:gap-6">
+            {vehicle.headerImage && tab !== 'overview' && (
+              <AuthImage attachmentId={vehicle.headerImage} className="h-16 w-24 shrink-0 rounded-xl object-cover md:h-24 md:w-40" />
+            )}
+            <div className="min-w-0">
+              <span className="plate max-w-full truncate whitespace-nowrap align-top">{vehicle.licensePlate}</span>
+              <p className="mt-1 hidden truncate text-3xl font-extrabold tracking-tight lg:block">
+                {vehicle.make} {vehicle.model}
+              </p>
+              <p className="text-sm text-white/60">
+                {vehicle.year ? `Baujahr ${vehicle.year}` : `${vehicle.make} ${vehicle.model}`}
+              </p>
+            </div>
           </div>
-          <div className="text-right">
+          <div className="ml-auto text-right">
             <p className="cap">Kilometerstand</p>
             <p className="whitespace-nowrap text-3xl font-extrabold tracking-tight md:text-4xl">
               <CountUp value={vehicle.currentMileage} format={fmtKm} />
