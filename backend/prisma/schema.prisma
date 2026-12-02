@@ -33,12 +33,21 @@ model User {
   // Wird bei Passwortänderung/-reset hochgezählt und macht alle bisher
   // ausgestellten Login-Tokens des Nutzers ungültig (siehe middleware/auth.js).
   tokenVersion Int      @default(0)
+  // Zwei-Faktor-Anmeldung (TOTP, z.B. Google Authenticator/Aegis). Das Geheimnis liegt
+  // verschlüsselt in der Datenbank; Wiederherstellungscodes nur als Hash.
+  totpSecret      String?
+  totpEnabled     Boolean  @default(false)
+  totpLastStep    Int?
+  recoveryCodes   String?
+  // E-Mail senden, wenn eine Mitteilung nicht per Push zugestellt werden konnte.
+  notifyByEmail   Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   assignments       VehicleAssignment[]
   pushSubscriptions PushSubscription[]
   notifications     Notification[]
+  passwordResets    PasswordReset[]
 }
 
 model Vehicle {
@@ -269,4 +278,18 @@ model Document {
   vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@index([vehicleId])
+}
+
+// Einmal-Link zum Zurücksetzen des Passworts (nur der Hash des Tokens wird gespeichert).
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

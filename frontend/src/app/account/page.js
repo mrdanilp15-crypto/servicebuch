@@ -6,6 +6,7 @@ import Header from '../../components/Header';
 import Icon from '../../components/Icon';
 import PushManager from '../../components/PushManager';
 import BackupBox from '../../components/BackupBox';
+import SecurityBox from '../../components/SecurityBox';
 import { useAuth } from '../../components/AuthProvider';
 import { apiFetch, downloadFile } from '../../lib/api';
 
@@ -102,6 +103,8 @@ export default function AccountPage() {
         </div>
 
         <PushManager />
+
+        <SecurityBox />
 
         <form onSubmit={changePassword} className="card space-y-3">
           <h2 className="font-semibold">Passwort ändern</h2>

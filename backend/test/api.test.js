@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const sharp = require('sharp');
+const totp = require('../src/utils/totp');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 4300 + Math.floor(Math.random() * 500);
@@ -27,6 +28,9 @@ const env = {
   UPLOAD_DIR: uploads,
   CHECKPOINT_DISABLE: '1',
   REGISTRATION_OPEN: 'false',
+  // Mails landen in einer Datei statt im Netz; APP_URL wird für Links in Mails gebraucht.
+  MAIL_DUMP_FILE: path.join(tmp, 'mails.jsonl'),
+  APP_URL: 'http://app.test',
 };
 let server;
 const today = new Date().toISOString().slice(0, 10);
@@ -77,6 +81,13 @@ after(async () => {
 });
 
 const ctx = {};
+
+const mails = () =>
+  fs.existsSync(env.MAIL_DUMP_FILE)
+    ? fs.readFileSync(env.MAIL_DUMP_FILE, 'utf8').split(String.fromCharCode(10)).filter(Boolean).map((l) => JSON.parse(l))
+    : [];
+// Eigene Client-IP pro Testgruppe, damit das Login-Limit (20 pro IP) nicht aufgebraucht wird.
+const ip = (n) => ({ 'X-Forwarded-For': `198.51.100.${n}` });
 
 test('erste Registrierung wird Admin, danach ist sie geschlossen', async () => {
   assert.equal((await api('/auth/status')).data.registrationOpen, true);
@@ -406,6 +417,146 @@ test('Backup nur für Admins mit Passwort', async () => {
   assert.equal(r.data.subarray(0, 2).toString(), 'PK');
   const names = r.data.toString('latin1');
   for (const n of ['dev.db', 'secrets.json', 'LIESMICH.txt', 'uploads/']) assert.ok(names.includes(n), n);
+});
+
+test('Auswertungen: Kategorien, Teile, Jahre, Kosten pro 100 km, CSV-Export', async () => {
+  const v = (await api('/vehicles', { method: 'POST', token: ctx.admin, body: { licensePlate: 'ST-1', make: 'VW', model: 'Bus' } })).data;
+  const add = (body) => api(`/vehicles/${v.id}/services`, { method: 'POST', token: ctx.admin, body: { notify: false, ...body } });
+  await add({ date: '2025-03-01', mileage: 1000, type: 'Bremsen vorne', cost: 200, parts: [{ name: 'Scheibe', quantity: 2, price: 50 }] });
+  await add({ date: '2026-02-01', mileage: 11000, type: 'Ölwechsel', cost: 100 });
+  await add({ date: '2026-04-01', mileage: 21000, type: '=HYPERLINK("x")', cost: 50, notes: 'a;b' });
+
+  let r = await api(`/stats?vehicleId=${v.id}`, { token: ctx.admin });
+  assert.equal(r.status, 200);
+  const st = r.data.vehicles[0];
+  assert.equal(st.total, 350);
+  assert.equal(st.partsCost, 100);
+  assert.equal(st.otherCost, 250);
+  assert.equal(st.kmSpan, 20000);
+  assert.equal(st.per100km, 1.75);
+  assert.deepEqual(st.byYear.map((y) => y.year), [2025, 2026]);
+  assert.equal(st.byCategory.find((c) => c.name === 'Bremsen').cost, 200);
+  assert.ok(st.byCategory.find((c) => c.name === 'Wartung & Verschleiß'));
+  assert.deepEqual(r.data.years, [2026, 2025]);
+
+  r = await api(`/stats?vehicleId=${v.id}&year=2026`, { token: ctx.admin });
+  assert.equal(r.data.vehicles[0].total, 150);
+
+  // Nur eigene Fahrzeuge: ein fremder Nutzer sieht dieses Fahrzeug nicht
+  r = await api(`/stats?vehicleId=${v.id}`, { token: ctx.viewer, headers: ip(60) });
+  assert.equal(r.data.vehicles.length, 0);
+
+  r = await api(`/stats/export.csv?vehicleId=${v.id}`, { token: ctx.admin });
+  assert.equal(r.status, 200);
+  const csv = r.data.toString('utf8');
+  assert.ok(csv.startsWith(String.fromCharCode(0xfeff) + 'Datum;Fahrzeug'));
+  assert.ok(csv.includes("'=HYPERLINK"), 'Formeln werden entschärft');
+  assert.ok(csv.includes('200,00'), 'Dezimalkomma');
+  assert.ok(csv.includes('"a;b"'), 'Semikolon im Text wird in Anführungszeichen gesetzt');
+  assert.equal((await api(`/vehicles/${v.id}`, { method: 'DELETE', token: ctx.admin })).status, 204);
+});
+
+test('Passwort vergessen: Mail mit Einmal-Link, Reset, keine Wiederverwendung', async () => {
+  const email = 'eva@test.de';
+  await api('/users', { method: 'POST', token: ctx.admin, body: { name: 'Eva', email, password: 'Alt-Passwort1' } });
+  assert.equal((await api('/auth/status')).data.passwordResetAvailable, true);
+  const before = mails().length;
+
+  // Unbekannte Adresse: gleiche Antwort, keine Mail
+  let r = await api('/auth/forgot', { method: 'POST', body: { email: 'niemand@test.de' }, headers: ip(70) });
+  assert.equal(r.status, 200);
+  assert.equal(mails().length, before);
+
+  r = await api('/auth/forgot', { method: 'POST', body: { email }, headers: ip(70) });
+  assert.equal(r.status, 200);
+  const mail = mails().at(-1);
+  assert.equal(mail.to, email);
+  const token = /reset\?token=([0-9a-f]+)/.exec(mail.text)[1];
+  assert.ok(mail.text.includes('http://app.test/reset?token='));
+
+  const oldSession = (await api('/auth/login', { method: 'POST', body: { email, password: 'Alt-Passwort1' }, headers: ip(70) })).data.token;
+  assert.equal((await api('/auth/reset', { method: 'POST', body: { token: 'x'.repeat(64), password: 'Neues-Passwort1' }, headers: ip(70) })).status, 400);
+  r = await api('/auth/reset', { method: 'POST', body: { token, password: 'Neues-Passwort1' }, headers: ip(70) });
+  assert.equal(r.status, 200);
+  assert.equal((await api('/auth/reset', { method: 'POST', body: { token, password: 'Nochmal-Anders1' }, headers: ip(70) })).status, 400, 'Link nur einmal nutzbar');
+  assert.equal((await api('/auth/login', { method: 'POST', body: { email, password: 'Alt-Passwort1' }, headers: ip(71) })).status, 401);
+  assert.equal((await api('/auth/login', { method: 'POST', body: { email, password: 'Neues-Passwort1' }, headers: ip(71) })).status, 200);
+  assert.equal((await api('/auth/me', { token: oldSession })).status, 401, 'alte Sitzungen sind beendet');
+});
+
+test('Zwei-Faktor: Einrichtung, Anmeldung in zwei Schritten, Wiederherstellungscode, Abschalten', async () => {
+  const email = 'zoe@test.de';
+  const pw = 'Zoe-Passwort1';
+  await api('/users', { method: 'POST', token: ctx.admin, body: { name: 'Zoe', email, password: pw } });
+  const login = (extra = {}) => api('/auth/login', { method: 'POST', body: { email, password: pw }, headers: ip(80), ...extra });
+  let token = (await login()).data.token;
+
+  let r = await api('/auth/2fa/setup', { method: 'POST', token, headers: ip(80) });
+  assert.equal(r.status, 200);
+  const secret = r.data.secret;
+  assert.match(r.data.otpauthUrl, /^otpauth:\/\/totp\//);
+  assert.equal((await api('/auth/2fa/enable', { method: 'POST', token, body: { code: '000000' }, headers: ip(80) })).status, 400);
+
+  const now = Date.now();
+  const codeAt = (offsetSteps) => totp.hotp(totp.base32Decode(secret), Math.floor(now / 30000) + offsetSteps);
+  r = await api('/auth/2fa/enable', { method: 'POST', token, body: { code: codeAt(0) }, headers: ip(80) });
+  assert.equal(r.status, 200);
+  const recovery = r.data.recoveryCodes;
+  assert.equal(recovery.length, 8);
+
+  // Login: jetzt nur noch Zwischen-Token, das keine Sitzung ist
+  r = await login();
+  assert.equal(r.data.twoFactorRequired, true);
+  assert.equal(r.data.token, undefined);
+  const challenge = r.data.challenge;
+  assert.equal((await api('/auth/me', { token: challenge })).status, 401, 'Zwischen-Token ist keine Sitzung');
+
+  const second = (code) => api('/auth/login/2fa', { method: 'POST', body: { challenge, code }, headers: ip(80) });
+  assert.equal((await second('123456')).status, 401);
+  // Der beim Einrichten benutzte Code ist verbraucht; ein Code des nächsten Zeitfensters gilt.
+  assert.equal((await second(codeAt(0))).status, 401, 'bereits benutzter Code wird abgelehnt');
+  r = await second(codeAt(1));
+  assert.equal(r.status, 200);
+  token = r.data.token;
+  assert.equal((await api('/auth/me', { token })).data.user.twoFactorEnabled, true);
+  assert.equal((await second(codeAt(1))).status, 401, 'derselbe Code funktioniert nicht zweimal');
+
+  // Wiederherstellungscode: einmal nutzbar
+  assert.equal((await second(recovery[0])).status, 200);
+  assert.equal((await second(recovery[0])).status, 401);
+
+  // Abschalten braucht Passwort und Code
+  assert.equal((await api('/auth/2fa/disable', { method: 'POST', token, body: { password: 'falsch', code: recovery[1] }, headers: ip(80) })).status, 400);
+  assert.equal((await api('/auth/2fa/disable', { method: 'POST', token, body: { password: pw, code: recovery[1] }, headers: ip(80) })).status, 204);
+  assert.ok((await login()).data.token, 'danach wieder Login ohne Code');
+
+  // Notausgang des Admins
+  const zoeId = (await api('/auth/me', { token })).data.user.id;
+  await api('/auth/2fa/setup', { method: 'POST', token: (await login()).data.token, headers: ip(81) });
+  assert.equal((await api(`/users/${zoeId}/2fa`, { method: 'DELETE', token: ctx.admin })).status, 204);
+});
+
+test('E-Mail als Ersatz, wenn keine Push-Meldung zugestellt werden kann', async () => {
+  const v = (await api('/vehicles', { method: 'POST', token: ctx.admin, body: { licensePlate: 'EM-1', make: 'A', model: 'B' } })).data;
+  const eva = (await api('/users', { token: ctx.admin })).data.find((u) => u.email === 'eva@test.de');
+  await api(`/vehicles/${v.id}/assign`, { method: 'POST', token: ctx.admin, body: { userId: eva.id, role: 'VIEWER' } });
+  const before = mails().length;
+  const add = () => api(`/vehicles/${v.id}/services`, { method: 'POST', token: ctx.admin, body: { date: today, mileage: 5, type: 'Ölwechsel' } });
+
+  await add();
+  await new Promise((r) => setTimeout(r, 300));
+  const sent = mails().slice(before);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'eva@test.de');
+  assert.match(sent[0].subject, /Ölwechsel ist erledigt/);
+  assert.ok(sent[0].text.includes(`http://app.test/vehicles/${v.id}?tab=services`));
+
+  // Abschaltbar
+  const evaToken = (await api('/auth/login', { method: 'POST', body: { email: 'eva@test.de', password: 'Neues-Passwort1' }, headers: ip(90) })).data.token;
+  assert.equal((await api('/auth/preferences', { method: 'PUT', token: evaToken, body: { notifyByEmail: false } })).status, 200);
+  await add();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(mails().slice(before).length, 1, 'mit abgeschaltetem Schalter keine weitere Mail');
 });
 
 test('Letzter Admin/Besitzer ist geschützt', async () => {

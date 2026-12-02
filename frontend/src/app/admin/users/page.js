@@ -212,6 +212,7 @@ export default function AdminUsersPage() {
                   </p>
                   <p className="truncate text-xs text-gray-500">
                     {u.email} · seit {fmtDate(u.createdAt)}
+                    {u.totpEnabled ? ' · 2FA aktiv' : ''}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -225,6 +226,17 @@ export default function AdminUsersPage() {
                     <option value="USER">Benutzer</option>
                     <option value="ADMIN">Administrator</option>
                   </select>
+                  {u.totpEnabled && (
+                    <button
+                      onClick={() =>
+                        confirm(`Zwei-Faktor für ${u.name} abschalten? (z. B. wenn Handy und Wiederherstellungscodes verloren sind)`) &&
+                        run(() => apiFetch(`/users/${u.id}/2fa`, { method: 'DELETE' }), `Zwei-Faktor für ${u.name} abgeschaltet.`)
+                      }
+                      className="text-sm text-amber-700"
+                    >
+                      2FA zurücksetzen
+                    </button>
+                  )}
                   <button
                     onClick={() => resetPassword(u)}
                     disabled={self}

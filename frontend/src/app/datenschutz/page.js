@@ -49,8 +49,13 @@ export default function DatenschutzPage() {
             gespeichert. Bei Bildern werden Metadaten wie Aufnahmeort (GPS) und Gerätemodell beim Hochladen entfernt.
           </li>
           <li>
+            <strong>Sicherheit:</strong> wenn du die Zwei-Faktor-Anmeldung aktivierst, wird dafür ein (verschlüsselt gespeichertes) Geheimnis und der Hash von Wiederherstellungscodes abgelegt; für „Passwort vergessen“ kurzzeitig der Hash eines Einmal-Links.
+          </li>
+          <li>
             <strong>Benachrichtigungen:</strong> Meldungen zu Fälligkeiten sowie – nur wenn du Push aktivierst – die
-            Adresse und Schlüssel deines Browser-Push-Abonnements.
+            Adresse und Schlüssel deines Browser-Push-Abonnements. Konnte eine Mitteilung nicht per Push zugestellt werden,
+            kann sie – sofern der Betreiber E-Mail eingerichtet hat – an deine E-Mail-Adresse gesendet werden (abschaltbar
+            unter „Mein Konto“); dafür wird der Mailserver des Betreibers genutzt.
           </li>
           <li>
             <strong>Technische Zugriffsdaten:</strong> Das Anwendungsprotokoll enthält nur Aufrufmethode, Pfad,

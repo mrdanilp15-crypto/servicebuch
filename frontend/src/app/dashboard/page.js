@@ -70,6 +70,14 @@ export default function DashboardPage() {
           </Stat>
         </div>
 
+        <Link href="/stats" className="card flex items-center justify-between gap-3 hover:border-brand-500">
+          <span>
+            <span className="font-semibold">Auswertung &amp; Kosten</span>
+            <span className="block text-xs text-gray-500">Kosten nach Art, pro Jahr und pro 100 km · CSV-Export</span>
+          </span>
+          <span className="text-brand-600">→</span>
+        </Link>
+
         {(data.openTasks.length > 0 || data.openAmount > 0) && (
           <div className="card">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

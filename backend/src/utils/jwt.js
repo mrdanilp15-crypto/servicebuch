@@ -9,8 +9,8 @@ if (!JWT_SECRET) {
 
 // Algorithmus explizit festlegen (und beim Prüfen erzwingen), damit nie ein
 // anderes Verfahren akzeptiert wird.
-function signToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' });
+function signToken(payload, { expiresIn = JWT_EXPIRES_IN } = {}) {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn, algorithm: 'HS256' });
 }
 
 function verifyToken(token) {

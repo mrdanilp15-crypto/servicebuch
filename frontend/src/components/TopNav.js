@@ -16,6 +16,7 @@ export default function TopNav() {
   const items = [
     { href: '/dashboard', label: 'Werkstatt' },
     { href: '/vehicles', label: 'Fahrzeuge' },
+    { href: '/stats', label: 'Auswertung' },
     { href: '/notifications', label: 'Meldungen' },
     { href: '/account', label: 'Konto' },
   ];

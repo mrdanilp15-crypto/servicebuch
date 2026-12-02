@@ -9,7 +9,7 @@ const AuthContext = createContext(null);
 
 // Ohne Anmeldung erreichbar. Impressum und Datenschutzerklärung müssen immer
 // (auch ohne Login) abrufbar sein.
-const PUBLIC_PATHS = ['/login', '/register', '/impressum', '/datenschutz'];
+const PUBLIC_PATHS = ['/login', '/register', '/forgot', '/reset', '/impressum', '/datenschutz'];
 // Nur diese Seiten schicken bereits angemeldete Nutzer zum Dashboard.
 const AUTH_ONLY_PATHS = ['/login', '/register'];
 
@@ -59,6 +59,15 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const data = await apiFetch('/auth/login', { method: 'POST', body: { email, password } });
+    // Zwei-Faktor aktiv: noch keine Sitzung - der Code wird im zweiten Schritt abgefragt.
+    if (data.twoFactorRequired) return { challenge: data.challenge };
+    localStorage.setItem('sb_token', data.token);
+    setUser(data.user);
+    return null;
+  };
+
+  const login2fa = async (challenge, code) => {
+    const data = await apiFetch('/auth/login/2fa', { method: 'POST', body: { challenge, code } });
     localStorage.setItem('sb_token', data.token);
     setUser(data.user);
   };
@@ -105,7 +114,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, replaceToken, reload: loadUser }}>
+    <AuthContext.Provider value={{ user, loading, login, login2fa, register, logout, replaceToken, reload: loadUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -17,7 +17,7 @@ async function listUsers(req, res, next) {
     }
     const users = await prisma.user.findMany({
       select: isAdmin
-        ? { id: true, email: true, name: true, role: true, createdAt: true }
+        ? { id: true, email: true, name: true, role: true, createdAt: true, totpEnabled: true }
         : { id: true, email: true, name: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -108,4 +108,17 @@ async function deleteUser(req, res, next) {
   }
 }
 
-module.exports = { listUsers, createUser, updateRole, resetPassword, deleteUser };
+// Notausgang, wenn jemand Handy UND Wiederherstellungscodes verloren hat.
+async function disableTwoFactor(req, res, next) {
+  try {
+    await prisma.user.update({
+      where: { id: req.params.id },
+      data: { totpEnabled: false, totpSecret: null, totpLastStep: null, recoveryCodes: null, tokenVersion: { increment: 1 } },
+    });
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listUsers, createUser, updateRole, resetPassword, deleteUser, disableTwoFactor };

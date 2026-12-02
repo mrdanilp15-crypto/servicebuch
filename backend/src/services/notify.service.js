@@ -1,6 +1,6 @@
 // Benachrichtigt die einem Fahrzeug zugeordneten Nutzer (In-App-Meldung + Push).
 const prisma = require('../lib/prisma');
-const { sendPushToUser } = require('./push.service');
+const { deliverToUser } = require('./delivery.service');
 
 function fmtDate(d) {
   const x = new Date(d);
@@ -27,7 +27,7 @@ async function notifyVehicleUsers({ vehicleId, actor, title, body, type, tab = '
     const text = body(vehicle, vehicleLabel(vehicle));
     for (const userId of ids) {
       await prisma.notification.create({ data: { userId, vehicleId, title, body: text, type } });
-      sendPushToUser(userId, { title, body: text, url: `/vehicles/${vehicleId}${tab ? `?tab=${tab}` : ''}` }).catch(() => {});
+      deliverToUser(userId, { title, body: text, url: `/vehicles/${vehicleId}${tab ? `?tab=${tab}` : ''}` }).catch(() => {});
     }
     return ids.size;
   } catch (err) {

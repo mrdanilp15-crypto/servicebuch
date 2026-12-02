@@ -4,7 +4,7 @@
 // Läuft periodisch über jobs/scheduler.js (node-cron), kann aber auch manuell
 // per GET /api/dashboard/check-reminders getriggert werden.
 const prisma = require('../lib/prisma');
-const { sendPushToUser } = require('./push.service');
+const { deliverToUser } = require('./delivery.service');
 
 const TUEV_WARNING_DAYS = Number(process.env.TUEV_WARNING_DAYS || 30);
 const SERVICE_KM_WARNING = Number(process.env.SERVICE_INTERVAL_KM_WARNING || 1000);
@@ -74,7 +74,7 @@ async function checkReminders({ forUser } = {}) {
         },
       });
       created.push(notification);
-      await sendPushToUser(assignment.userId, {
+      await deliverToUser(assignment.userId, {
         title,
         body,
         url: `/vehicles/${rule.vehicleId}?tab=reminders`,

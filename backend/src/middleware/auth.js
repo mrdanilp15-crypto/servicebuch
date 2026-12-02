@@ -10,6 +10,8 @@ async function requireAuth(req, res, next) {
     if (!token) return res.status(401).json({ error: 'Nicht authentifiziert.' });
 
     const payload = verifyToken(token);
+    // Kurzlebige Zwischen-Tokens (z.B. nach dem Passwort, vor dem 2FA-Code) sind keine Sitzung.
+    if (payload.purpose) return res.status(401).json({ error: 'Ungültiges Token.' });
     const user = await prisma.user.findUnique({ where: { id: payload.sub } });
     if (!user) return res.status(401).json({ error: 'Benutzer nicht gefunden.' });
 
@@ -19,7 +21,14 @@ async function requireAuth(req, res, next) {
       return res.status(401).json({ error: 'Sitzung abgelaufen. Bitte neu anmelden.' });
     }
 
-    req.user = { id: user.id, email: user.email, role: user.role, name: user.name };
+    req.user = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name,
+      twoFactorEnabled: user.totpEnabled,
+      notifyByEmail: user.notifyByEmail,
+    };
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Ungültiges oder abgelaufenes Token.' });

@@ -67,6 +67,15 @@ services:
       TUEV_WARNING_DAYS: 30
       SERVICE_INTERVAL_KM_WARNING: 1000
       REGISTRATION_OPEN: 'false'
+      # E-Mail (optional): für "Passwort vergessen" und als Ersatz, wenn eine Push-Meldung
+      # nicht ankommt. Ohne SMTP_HOST ist E-Mail aus - alles andere läuft normal.
+      # APP_URL = öffentliche Adresse der App (für die Links in den Mails).
+      APP_URL: ''
+      SMTP_HOST: ''
+      SMTP_PORT: 587
+      SMTP_USER: ''
+      SMTP_PASS: ''
+      SMTP_FROM: 'Servicebuch <servicebuch@example.com>'
       # Anbieterangaben für Impressum/Datenschutz (leer lassen bei rein privater Nutzung).
       LEGAL_OPERATOR_NAME: ''
       LEGAL_OPERATOR_ADDRESS: ''

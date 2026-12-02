@@ -416,6 +416,22 @@ Domain/IP die App erreichbar ist, ohne Rebuild.
 - **Backup** (Admin, unter „Mein Konto“, mit Passwortbestätigung): ZIP mit Datenbank, Uploads,
   Schlüsseln und Anleitung zum Zurückspielen. Die Datei ist so vertraulich wie das System selbst.
 
+## Anmeldung, E-Mail und Auswertungen
+
+- **Zwei-Faktor-Anmeldung (TOTP)**: unter *Mein Konto* einrichten (QR-Code in Google/Microsoft Authenticator,
+  Aegis o. Ä.). Danach fragt die Anmeldung nach dem Passwort einen 6-stelligen Code ab. Dazu gibt es 8
+  einmalig nutzbare Wiederherstellungscodes. Ein bereits benutzter Code gilt nicht zweimal. Admins können
+  die Zwei-Faktor-Anmeldung eines Nutzers zurücksetzen (Handy und Codes verloren).
+- **E-Mail (optional)**: mit `SMTP_*` und `APP_URL` in der Compose-Datei (siehe dort) werden
+  - „Passwort vergessen?“ auf der Anmeldeseite (Einmal-Link, 60 Minuten gültig, beendet alle Sitzungen) und
+  - **E-Mail als Ersatz**, wenn eine Mitteilung nicht per Push zugestellt werden konnte (je Nutzer
+    abschaltbar),
+  freigeschaltet. Ohne SMTP bleibt beides aus; der Admin kann weiterhin Passwörter zurücksetzen.
+  Praktisch sind z. B. ein eigener Mailserver, Brevo/Mailjet/Strato-SMTP oder ein Gmail-App-Passwort.
+- **Auswertung** (Menü „Auswertung“): Kosten gesamt, pro Monat und pro 100 km, Teileanteil, Kosten nach Art,
+  pro Jahr, die teuersten Einträge und der Vergleich der Fahrzeuge – filterbar nach Fahrzeug und Jahr, dazu
+  **CSV-Export** (Excel, Semikolon, Dezimalkomma). Die Art wird aus der Bezeichnung des Eintrags abgeleitet.
+
 ## Tests
 
 `cd backend && npm test` startet ein echtes Backend mit frischer temporärer Datenbank und prüft die

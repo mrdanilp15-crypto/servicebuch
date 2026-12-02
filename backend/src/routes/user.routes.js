@@ -8,6 +8,7 @@ router.get('/', uc.listUsers);
 router.post('/', requireAdmin, uc.createUser);
 router.put('/:id/role', requireAdmin, uc.updateRole);
 router.put('/:id/password', requireAdmin, uc.resetPassword);
+router.delete('/:id/2fa', requireAdmin, uc.disableTwoFactor);
 router.delete('/:id', requireAdmin, uc.deleteUser);
 
 module.exports = router;
