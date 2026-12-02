@@ -49,6 +49,7 @@ async function reportDefect(req, res, next) {
       actor: req.user,
       includeAdmins: true,
       type: 'DEFECT',
+      tab: 'tasks',
       title: `Mangel gemeldet: ${task.title}`,
       body: (_v, label) => `${label}: ${req.user.name} meldet „${task.title}“.${task.description ? ` ${task.description}` : ''}`,
     });

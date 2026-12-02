@@ -13,7 +13,7 @@ const vehicleLabel = (v) => `${v.make} ${v.model} (${v.licensePlate})`;
 // mit includeAdmins zusätzlich an alle Admins. body bekommt das Fahrzeug und
 // liefert den Text. Fehler beim Senden dürfen die auslösende Aktion nie
 // verhindern. Gibt die Anzahl der Empfänger zurück.
-async function notifyVehicleUsers({ vehicleId, actor, title, body, type, includeAdmins = false }) {
+async function notifyVehicleUsers({ vehicleId, actor, title, body, type, tab = '', includeAdmins = false }) {
   try {
     const vehicle = await prisma.vehicle.findUnique({ where: { id: vehicleId }, include: { assignments: true } });
     if (!vehicle) return 0;
@@ -27,7 +27,7 @@ async function notifyVehicleUsers({ vehicleId, actor, title, body, type, include
     const text = body(vehicle, vehicleLabel(vehicle));
     for (const userId of ids) {
       await prisma.notification.create({ data: { userId, vehicleId, title, body: text, type } });
-      sendPushToUser(userId, { title, body: text, url: `/vehicles/${vehicleId}` }).catch(() => {});
+      sendPushToUser(userId, { title, body: text, url: `/vehicles/${vehicleId}${tab ? `?tab=${tab}` : ''}` }).catch(() => {});
     }
     return ids.size;
   } catch (err) {
@@ -44,6 +44,7 @@ function notifyServiceDone({ vehicleId, service, actor, message = '' }) {
     vehicleId,
     actor,
     type: 'SERVICE_DONE',
+    tab: 'services',
     title: `Hurra, ${service.type} ist erledigt!`,
     body: (_v, label) =>
       `${label}: ${service.type} am ${fmtDate(service.date)}${km} eingetragen von ${actor.name}.` +

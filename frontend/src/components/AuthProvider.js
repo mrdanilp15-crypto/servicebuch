@@ -84,6 +84,20 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('sb-unauthorized', logout);
   }, [logout]);
 
+  // Der Service Worker bittet die offene App, zu einer Seite zu wechseln (Tipp auf
+  // eine Push-Mitteilung), wenn er das Fenster nicht selbst navigieren kann.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const onMessage = (e) => {
+      if (e.data?.type === 'navigate' && typeof e.data.url === 'string') {
+        const url = new URL(e.data.url, window.location.origin);
+        if (url.origin === window.location.origin) router.push(url.pathname + url.search);
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [router]);
+
   // Nach Passwortänderung: neues Token übernehmen.
   const replaceToken = (token, nextUser) => {
     localStorage.setItem('sb_token', token);

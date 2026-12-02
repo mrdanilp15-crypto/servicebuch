@@ -77,7 +77,7 @@ async function checkReminders({ forUser } = {}) {
       await sendPushToUser(assignment.userId, {
         title,
         body,
-        url: `/vehicles/${rule.vehicleId}`,
+        url: `/vehicles/${rule.vehicleId}?tab=reminders`,
       });
     }
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Header from '../../components/Header';
 import { apiFetch } from '../../lib/api';
 import { fmtDateTime } from '../../lib/format';
+import { notificationHref } from '../../lib/notificationLink';
 
 export default function NotificationsPage() {
   const [items, setItems] = useState([]);
@@ -68,23 +69,24 @@ export default function NotificationsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {items.map((n) => (
-          <div key={n.id} className={`card ${!n.read ? 'border-brand-200 bg-brand-50' : ''}`}>
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="font-medium text-sm">{n.title}</p>
-                <p className="text-sm text-gray-600">{n.body}</p>
-                <p className="text-xs text-gray-400 mt-1">{fmtDateTime(n.createdAt)}</p>
-              </div>
-              {!n.read && (
-                <button onClick={() => markRead(n.id)} className="text-xs text-brand-600 shrink-0">
-                  Gelesen
-                </button>
-              )}
-            </div>
-            {n.vehicle && (
-              <Link href={`/vehicles/${n.vehicle.id}`} className="text-xs text-brand-600 underline">
-                Fahrzeug ansehen
-              </Link>
+          <div key={n.id} className={`card relative ${!n.read ? 'border-brand-500 bg-brand-50' : ''}`}>
+            {/* Die ganze Karte führt zur passenden Stelle (Fahrzeug + Reiter) und markiert als gelesen. */}
+            <Link
+              href={notificationHref(n)}
+              onClick={() => !n.read && markRead(n.id)}
+              className="block after:absolute after:inset-0 after:content-['']"
+            >
+              <p className="text-sm font-semibold">{n.title}</p>
+              <p className="whitespace-pre-line text-sm text-gray-600">{n.body}</p>
+              <p className="mt-1 text-xs text-gray-400">
+                {fmtDateTime(n.createdAt)}
+                {n.vehicle ? ' · Öffnen →' : ''}
+              </p>
+            </Link>
+            {!n.read && (
+              <button onClick={() => markRead(n.id)} className="relative z-10 mt-2 text-xs text-brand-600">
+                Als gelesen markieren
+              </button>
             )}
           </div>
         ))}

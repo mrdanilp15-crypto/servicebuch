@@ -4,7 +4,7 @@
 // Verbindung eine freundliche Offline-Seite statt des Browser-Fehlers.
 // Kein Offline-Caching der eigentlichen App-Daten - die sollen immer
 // aktuell vom Server kommen.
-const OFFLINE_CACHE = 'servicebuch-offline-v1';
+const OFFLINE_CACHE = 'servicebuch-offline-v2';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -44,8 +44,29 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// Tipp auf die Mitteilung: Ist die App schon offen (Tab oder installierte PWA),
+// wird dieses Fenster nach vorn geholt und direkt zur passenden Seite
+// geführt - sonst öffnet sich die App an dieser Adresse. Vorher wurde immer
+// nur ein neues Fenster geöffnet, das nicht zuverlässig an der Zielseite landete.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || '/dashboard';
-  event.waitUntil(clients.openWindow(url));
+  const target = new URL(event.notification.data?.url || '/dashboard', self.location.origin).href;
+
+  event.waitUntil(
+    (async () => {
+      const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windows) {
+        if (new URL(client.url).origin !== self.location.origin) continue;
+        try {
+          await client.focus();
+          if ('navigate' in client) await client.navigate(target);
+          else client.postMessage({ type: 'navigate', url: target });
+          return;
+        } catch {
+          // Fenster nicht steuerbar - nächstes versuchen bzw. neu öffnen
+        }
+      }
+      await clients.openWindow(target);
+    })()
+  );
 });

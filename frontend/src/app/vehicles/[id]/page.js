@@ -34,6 +34,12 @@ export default function VehicleDetailPage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('overview');
 
+  // Direktlink auf einen Reiter, z.B. aus einer Mitteilung: /vehicles/<id>?tab=tasks
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (TABS.some((t) => t.key === wanted)) setTab(wanted);
+  }, [id]);
+
   useEffect(() => {
     apiFetch(`/vehicles/${id}`)
       .then(setVehicle)
