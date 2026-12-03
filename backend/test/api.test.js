@@ -438,6 +438,9 @@ test('Auswertungen: Kategorien, Teile, Jahre, Kosten pro 100 km, CSV-Export', as
   assert.equal(st.byCategory.find((c) => c.name === 'Bremsen').cost, 200);
   assert.ok(st.byCategory.find((c) => c.name === 'Wartung & Verschleiß'));
   assert.deepEqual(r.data.years, [2026, 2025]);
+  assert.equal(r.data.overall.entries.length, 3);
+  assert.equal(r.data.overall.entries[0].vehicleId, v.id, 'Einträge tragen die Fahrzeug-ID (zum Öffnen)');
+  assert.equal(r.data.overall.top[0].vehicleId, v.id);
 
   r = await api(`/stats?vehicleId=${v.id}&year=2026`, { token: ctx.admin });
   assert.equal(r.data.vehicles[0].total, 150);

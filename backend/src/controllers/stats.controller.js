@@ -54,7 +54,14 @@ async function getStats(req, res, next) {
     all.kmSpan = kmTotal;
     all.per100km = kmTotal >= 100 ? Math.round((costWithKm / kmTotal) * 10000) / 100 : null;
 
-    res.json({ years, year: q.year || null, overall: all, vehicles: per });
+    // Kosten je Jahr über ALLE Jahre (unabhängig vom Jahresfilter), damit man im
+    // Diagramm ein anderes Jahr antippen kann.
+    const yearTotals = summarize(
+      vehicles.flatMap((v) => v.serviceEntries),
+      []
+    ).byYear;
+
+    res.json({ years, year: q.year || null, overall: all, yearTotals, vehicles: per });
   } catch (err) {
     next(err);
   }

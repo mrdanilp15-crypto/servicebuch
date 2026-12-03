@@ -59,10 +59,14 @@ function summarize(entries, mileage = []) {
     per100km: kmSpan >= 100 ? round2((total / kmSpan) * 100) : null,
     byCategory: [...byCategory.entries()].map(([name, cost]) => ({ name, cost: round2(cost) })).sort((a, b) => b.cost - a.cost),
     byYear: [...byYear.entries()].map(([year, cost]) => ({ year, cost: round2(cost) })).sort((a, b) => a.year - b.year),
+    // Alle Einträge (neueste zuerst) - für das Aufklappen einer Kategorie in der Auswertung.
+    entries: [...entries]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .map((e) => ({ id: e.id, vehicleId: e.vehicleId, type: e.type, category: categoryOf(e.type), date: e.date, cost: round2(e.cost || 0) })),
     top: [...entries]
       .sort((a, b) => (b.cost || 0) - (a.cost || 0))
       .slice(0, 5)
-      .map((e) => ({ id: e.id, type: e.type, date: e.date, cost: round2(e.cost || 0) })),
+      .map((e) => ({ id: e.id, vehicleId: e.vehicleId, type: e.type, date: e.date, cost: round2(e.cost || 0) })),
   };
 }
 
